@@ -1230,7 +1230,7 @@ const hPend=()=>(S.pend||[]).some(q=>/^ハンター/.test(q.by||""))||!!S.hp;
 const plKeys=k=>{const r=Object.keys(SND).filter(x=>x.indexOf("pl:"+k+":")===0).sort((a,b)=>(+a.split(":")[2])-(+b.split(":")[2]));if(!r.length&&SNDB.includes(k)){const lk=SND[k]?k:(k==="third"?(SND.sat?"sat":SND.oth?"oth":""):"");if(lk)return[lk]}return r};
 let musK="",musKey="",musI=0;
 function hardStop(){try{clearInterval(bgT);if(bgA){bgA.pause();bgA=null}if(window._bgO){window._bgO.pause();window._bgO=null}if(sndA)sndA.pause();prevK=null}catch(x){}}
-function musStart(kind,i){let list=plKeys(kind);if(!list.length&&kind==="n"&&SND.bgm)list=["bgm"];if(!list.length)return;musI=((i%list.length)+list.length)%list.length;musK=kind;musKey=list[musI];try{bgmFade();clearInterval(bgT);const a=new Audio(SND[musKey].u);a.volume=1;bgA=a;a.onended=()=>{if(bgA===a)musStart(kind,musI+1)};a.play().catch(()=>{});if(S.tab==="prep"&&S.ptab==="snd"&&typeof render==="function")setTimeout(render,0)}catch(x){}}
+function musStart(kind,i){let list=plKeys(kind);if(!list.length&&kind==="n"&&SND.bgm)list=["bgm"];if(!list.length)return;musI=((i%list.length)+list.length)%list.length;musK=kind;musKey=list[musI];try{bgmFade();clearInterval(window._bgIn);const a=new Audio(SND[musKey].u);a.volume=0;bgA=a;{const t0=Date.now();window._bgIn=setInterval(()=>{if(bgA!==a){clearInterval(window._bgIn);return}const v=Math.min(1,(Date.now()-t0)/5000);try{a.volume=v}catch(x){}if(v>=1)clearInterval(window._bgIn)},100)}a.onended=()=>{if(bgA===a)musStart(kind,musI+1)};a.play().catch(()=>{});if(S.tab==="prep"&&S.ptab==="snd"&&typeof render==="function")setTimeout(render,0)}catch(x){}}
 const musOn=kind=>kind==="d"?cfg("musD"):kind==="n"?cfg("musN"):String(cfg("se_"+kind))!=="0";
 const bgmK=k=>{if(!musOn(k))return;musStart(k,0)};
 function musAuto(kind){if(!cfg(kind==="d"?"musD":"musN")){bgmFade();return}bgmFade();const na=window._ntA;if(kind==="n"&&na&&!na.paused&&!na.ended){na.onended=()=>{if(S.phase==="night"&&!bgA)musStart("n",0)};return}musStart(kind,0)}
@@ -2841,7 +2841,7 @@ document.addEventListener("click",e=>{
    if(S.sel["漂流者"]&&d.m==="rand"){const el=rs.map((r,j)=>j).filter(j=>!PAIR.has(rs[j])&&rs[j]!=="共有者"&&rs[j]!=="山賊"&&!(S.tagw&&rs[j].startsWith("見張り番"))),ar=el.length?el:rs.map((r,j)=>j),lj=ar[Math.floor(Math.random()*ar.length)];S.lost=rs.splice(lj,1)[0];rs.push("漂流者")}
    S.mode=d.m;S.pool=pool;
    if(d.m==="rand"){shuffle(rs);S.players=ns.map((n,j)=>mk(n,rs[j]));const dr=S.players.find(p=>p.role==="漂流者");if(dr)dr.tr=S.lost;const wv=S.players.filter(p=>p.role==="人狼"),st=shuffle([1,2,3].slice(0,wv.length));wv.forEach((p,k)=>p.star=st[k])}else S.players=ns.map(n=>mk(n,""));
-   S.phase="setup";S.day=1;S.log=[];S.rev={};S.links=[];S.pend=[];S.pre={};S.dsp={};S.padd={};S.lacks=[];S.mcf={};S.msw=null;S.adk=null;S.prq=null;S.msg="";S.rgdAck=null;S.tab="roles";S.dg=1;S.dls=0;try{window._dgH=localStorage.getItem("gm_dgS")==="1"?1:0}catch(e){window._dgH=0}window._tipOff=0;window._pdr=0;window._dr=0;window._tipT=Date.now();if(d.m==="draw")bgmK("role");S.askGmP=0;if(d.m==="draw"&&cfg("appGm")!=="off"){S.askGmP=1;S.gmNo=0}break}
+   S.phase="setup";S.day=1;S.log=[];S.rev={};S.links=[];S.pend=[];S.pre={};S.dsp={};S.padd={};S.lacks=[];S.mcf={};S.msw=null;S.adk=null;S.prq=null;S.msg="";S.rgdAck=null;S.tab="roles";S.dg=1;S.dls=0;try{window._dgH=localStorage.getItem("gm_dgS")==="1"?1:0}catch(e){window._dgH=0}window._tipOff=0;window._pdr=0;window._dr=0;window._tipT=Date.now();S.askGmP=0;if(d.m==="draw"&&cfg("appGm")!=="off"){S.askGmP=1;S.gmNo=0}break}
   case"rev":S.rev[i]=!S.rev[i];break;
   case"hide":S.rev={};break;
   case"ch":PS()[i].ch=+d.v;break;
@@ -3098,7 +3098,7 @@ document.addEventListener("click",e=>{
   case"ttlp":window._ttl=0;window._vw={st:"ok",mode:"list",tab:"r"};vwPres();try{localStorage.setItem("gm-role","view")}catch(e){}window.scrollTo(0,0);break;
   case"ttlback":window._ttl=1;window._vw=null;break;
   case"sumt":S.reg=Object.assign({},S.reg,{sumT:d.v});break;
-  case"rgdnext":S.rgdAck=rgdSig();if(S.askGmP&&S.phase==="setup"&&S.mode==="draw"){S.askGmP=0;S.askGm=1;S.gmNo=0}break;
+  case"rgdnext":S.rgdAck=rgdSig();if(S.mode==="draw"&&S.phase==="setup"&&!(bgA&&musK==="role"))bgmK("role");if(S.askGmP&&S.phase==="setup"&&S.mode==="draw"){S.askGmP=0;S.askGm=1;S.gmNo=0}break;
   case"rgdback":S.tab="prep";window._rbD=window._rbD||{};window._rbD[RGQ]=1;S.lastR="";window._rgLastOff=false;break;
   case"vtp":{const e=vtD();if(e&&S.open>=0){if(e.v[S.open]===i)delete e.v[S.open];else e.v[S.open]=i;vtUp()}break}
   case"akw":S.akw=S.akw===i?-1:i;break;
