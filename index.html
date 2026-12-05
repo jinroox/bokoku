@@ -1394,12 +1394,12 @@ function vwRender(){const w=window._vw,app=document.getElementById("app");let bo
   +`<div class="pvl" style="margin-top:14px">${window._net?`<button class="pvr" data-act="vwn">${pvIc("seat")}<span class="pvrt">今回の村${window._net.e?"<small>ログあり</small>":""}</span>${go}</button>`:""}${["presets","roles","rules","glossary"].map(k=>`<button class="pvr" data-act="vwpg" data-v="${k}">${pvIc({presets:"set",roles:"r",rules:"win",glossary:"jdg"}[k])}<span class="pvrt">${PVT[k]}</span>${go}</button>`).join("")}</div>`
   +pvGen("vwpg")
   +(sn.length?`<h3 class="pvg">最近見た村</h3><div class="pvl">${sn.map((x,k)=>{const dt=new Date(x.t);return `<button class="pvr" data-act="vws" data-i="${k}">${pvIc("l")}<span class="pvrt">${dt.getMonth()+1}/${dt.getDate()} ${Object.values(x.d.sel||{}).reduce((a,b)=>a+b,0)}人村${x.d.e?"<small>ログあり</small>":""}</span>${go}</button>`}).join("")}</div>`:"")
-  +`<div class="pvft">${window._now?`<button class="pvr pvsm" data-act="vwrf">${pvIc("ref")}<span class="pvrt">最新の情報に更新</span></button>`:""}<button class="pvr pvsm" data-act="vwrole" data-v="gm">${pvIc("gm")}<span class="pvrt">GM画面へ</span></button></div>`}
+  +`<div class="pvft"><button class="pvr pvsm" data-act="vwrf">${pvIc("ref")}<span class="pvrt">最新の情報に更新</span></button><button class="pvr pvsm" data-act="vwrole" data-v="gm">${pvIc("gm")}<span class="pvrt">GM画面へ</span></button></div>`}
  else{body=pvVillage(w.d,w.tab)}
  app.innerHTML=`<div class="rgdv pv">${body}</div>`;try{rgdFit()}catch(e){}try{pvSeatInit()}catch(e){}}
 
 function vwInit(){{let ro=null;try{ro=localStorage.getItem("gm-role")}catch(e){}
- if(location.hash==="#regu"){window._vwp=null;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwPres()}catch(e){}},0);return}
+ if(location.hash==="#regu"){window._vwp=null;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwPres();vwNet()}catch(e){}},0);return}
  const rm=/^#regu-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(rm){window._vw={st:"load",tab:"menu"};pbUnzip(rm[1].toLowerCase(),rm[2].toLowerCase()).then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const dr=base().reg;window._vwp=a.filter(q=>q&&Number.isInteger(q.n)&&q.sel&&typeof q.sel==="object").map(q=>{const sel={};Object.keys(q.sel).forEach(k=>{if(R[k]&&q.sel[k]>0)sel[k]=q.sel[k]});return{n:q.n,name:typeof q.name==="string"?q.name:"",sel,reg:q.reg||dr}});window._vw={st:"ok",mode:"list",tab:"menu"};render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()});return}
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
@@ -3262,7 +3262,7 @@ document.addEventListener("click",e=>{
    case"vwpgx":if(window._vw)window._vw.pg=null;break;case"pvnop":break;case"pvrr":window._pvR=d.r;break;case"pvrx":window._pvR=null;break;case"pvcox":window._pvCO=null;break;case"pvco":{const w=window._vw;if(w&&w.d&&window._pvCO!=null){const m=pvMemo(w.d);if(d.v)m.co[window._pvCO]=d.v;else delete m.co[window._pvCO];pvMSave(w.d,m)}window._pvCO=null;break}case"pvmclr":{const w=window._vw;if(w&&w.d&&confirm("この村のメモをすべて消去しますか？"))pvMSave(w.d,{co:{},ln:[]});break}
    case"vwtop":if(window._vw&&window._net)Object.assign(window._vw,{d:window._net,back:1,tab:d.v});break;
    case"vwh":window._vwh=d.v;break;
-   case"vwrole":{try{localStorage.setItem("gm-role",d.v)}catch(e){}if(d.v==="gm"){window._vw=null;location.hash==="#regu"&&history.replaceState(null,"",location.pathname+location.search)}else window._vw={st:"ok",mode:"list",tab:"menu"};window.scrollTo(0,0);break}
+   case"vwrole":{try{localStorage.setItem("gm-role",d.v)}catch(e){}if(d.v==="gm"){window._vw=null;location.hash==="#regu"&&history.replaceState(null,"",location.pathname+location.search)}else{window._vw={st:"ok",mode:"list",tab:"menu"};vwNet()}window.scrollTo(0,0);break}
    case"vwb":if(window._vw){window._vw.d=null;window._vw.back=0;window._vw.tab="menu";window._vw.mode="list";window._vw.st="ok"}break;
    case"vwp":{const q=(window._vwp||window._pubp||S.presets||[])[i];if(window._vw&&q)Object.assign(window._vw,{d:{sel:q.sel,reg:q.reg},back:1,tab:"menu"});break}
    case"vws":{const x=vwSeen()[i];if(window._vw&&x)Object.assign(window._vw,{d:x.d,back:1,tab:"menu"});break}
@@ -3331,7 +3331,7 @@ document.addEventListener("click",e=>{
   case"vwn":if(window._vw&&window._net)Object.assign(window._vw,{d:window._net,back:1,tab:"menu"});break;
   case"vwrf":vwNet();break;
   case"ttl":window._ttl=0;window._vw=null;try{localStorage.setItem("gm-role","gm")}catch(e){}break;
-  case"ttlp":window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};vwPres();try{localStorage.setItem("gm-role","view")}catch(e){}window.scrollTo(0,0);break;
+  case"ttlp":window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};vwPres();vwNet();try{localStorage.setItem("gm-role","view")}catch(e){}window.scrollTo(0,0);break;
   case"ttlback":window._ttl=1;window._vw=null;break;
   case"sumt":S.reg=Object.assign({},S.reg,{sumT:d.v});break;
   case"rgdnext":S.rgdAck=rgdSig();if(S.mode==="draw"&&S.phase==="setup"&&!(bgA&&musK==="role"))bgmK("role");if(S.askGmP&&S.phase==="setup"&&S.mode==="draw"){S.askGmP=0;S.askGm=1;S.gmNo=0}break;
