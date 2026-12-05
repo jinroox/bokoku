@@ -1482,7 +1482,9 @@ function vwRender(){const w=window._vw,app=document.getElementById("app");let bo
   +(sn.length?`<h3 class="pvg">最近見た村</h3><div class="pvl">${sn.map((x,k)=>{const dt=new Date(x.t);return `<button class="pvr" data-act="vws" data-i="${k}">${pvIc("l")}<span class="pvrt">${dt.getMonth()+1}/${dt.getDate()} ${Object.values(x.d.sel||{}).reduce((a,b)=>a+b,0)}人村${x.d.e?"<small>ログあり</small>":""}</span>${go}</button>`}).join("")}</div>`:"")
   +`<div class="pvft"><button class="pvr pvsm" data-act="vwrf">${pvIc("ref")}<span class="pvrt">最新の情報に更新</span></button><button class="pvr pvsm" data-act="vwrole" data-v="gm">${pvIc("gm")}<span class="pvrt">GM画面へ</span></button></div>`}
  else{body=pvVillage(w.d,w.tab)}
- app.innerHTML=`<div class="rgdv pv">${body}</div>`;try{rgdFit()}catch(e){}try{pvSeatInit()}catch(e){}try{requestAnimationFrame(pvArw)}catch(e){}try{if(window._vw&&window._vw.tab==="seat")setTimeout(()=>pvDemo(window._pvDmF?(window._pvDmF=0,1):0),400)}catch(e){}}
+ const aq=document.getElementById("aiq"),aqF=aq&&document.activeElement===aq,aqS=aq?[aq.selectionStart,aq.selectionEnd]:null,rv=document.querySelector(".rgdv"),rvY=rv?rv.scrollTop:0,wY=window.scrollY;
+ app.innerHTML=`<div class="rgdv pv">${body}</div>`;
+ if(aq){const n=document.getElementById("aiq"),r2=document.querySelector(".rgdv");if(r2)r2.scrollTop=rvY;window.scrollTo(0,wY);if(n&&aqF){try{n.focus({preventScroll:true});n.setSelectionRange(aqS[0],aqS[1])}catch(e){}}}try{rgdFit()}catch(e){}try{pvSeatInit()}catch(e){}try{requestAnimationFrame(pvArw)}catch(e){}try{if(window._vw&&window._vw.tab==="seat")setTimeout(()=>pvDemo(window._pvDmF?(window._pvDmF=0,1):0),400)}catch(e){}}
 
 function vwInit(){{let ro=null;try{ro=localStorage.getItem("gm-role")}catch(e){}
  if(location.hash==="#regu"){window._vwp=null;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwPres();vwNet()}catch(e){}},0);return}
@@ -1490,7 +1492,7 @@ function vwInit(){{let ro=null;try{ro=localStorage.getItem("gm-role")}catch(e){}
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612060714";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612060715";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:0,ds1:0,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:15,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,musDfo:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -3480,7 +3482,8 @@ document.addEventListener("change",e=>{
  else if(d.act==="lkm")S.lk.m=+b.value;
  save();render();
 });
-document.addEventListener("input",e=>{if(e.target.id==="pan"&&window._pAdd)window._pAdd.name=e.target.value;if(e.target.id==="pname"){S.pname=e.target.value;save()}});
+document.addEventListener("input",e=>{if(e.target.id==="aiq")window._aiQ=e.target.value});
+addEventListener("input",e=>{if(e.target.id==="pan"&&window._pAdd)window._pAdd.name=e.target.value;if(e.target.id==="pname"){S.pname=e.target.value;save()}});
 function addMember(){const el=$("#newn"),names=(el?el.value:"").split(/[\s\u3000]+/).filter(Boolean);let add=0,dup=0;S.att=S.att||S.members.slice();names.forEach(n=>{if(S.stock.includes(n))dup++;else{S.stock.push(n);add++}if(!S.att.includes(n))S.att.push(n)});S.smsg=names.length?add+"人追加しました"+(dup?"(重複"+dup+"人はスキップ)":""):"";if(el)el.value=""}
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="newn"){e.preventDefault();addMember();save();render();const n=$("#newn");if(n)n.focus()}});
 function rescue(){const k=base();S=Object.assign(k,{stock:S.stock,att:S.att,members:S.members,step:"roles",sel:S.sel,reg:S.reg,presets:S.presets,pname:S.pname,exp:S.exp,archive:S.archive,cfg:S.cfg,delb:S.delb});save()}
