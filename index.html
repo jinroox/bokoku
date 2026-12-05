@@ -1134,7 +1134,7 @@ const RL=`人狼|0||夜、人狼仲間と共に1人を襲撃し咬殺
 赤ずきん|7||被襲撃後「行方不明」と公報。即日人狼処刑で生還
 ブリキ男|7||0人扱い。最初の干渉者と同じ能力を得る(陣営不変)。翌日以降、能力を使うか人間属性(村人)になるかを選ぶ
 酒場の親父|7||夜1度、任意で酒場を開く(場所を移動/3日目自動開店)。参加自由。親父と客は夜行動不可・指定の対象外。その間、残った者で夜行動を行う
-メイド|8||朝の右隣と同陣営。右隣2人死後、無所属で退場
+メイド|8||右隣と同陣営。右隣りが死亡し次に右隣りになった人も死亡すると、自身は無所属のまま暇(右隣と同時に退場)する。
 漂流者|8||初日夜に陣営を思い出し、2日目夜に本来の役職を思い出す
 ラッパ吹き|8|i1|夜1度、指定先陣営に加入しラッパ吹奏。各役職は2回行動
 多重人格者|8||夜、1/3で陣営と能力(村→護/狼→斬/不変)変更。被占で確定
@@ -1358,7 +1358,7 @@ function pvDemo(force){const v=document.querySelector("#pvsv .sv");if(!v||window
  const S0=[st[1],st[0],st[3]],steps=[["席をタップすると、メニューが開きます(処刑・襲撃・CO・投票履歴)",()=>{const a=C(S0[0]);dHand(a[0],a[1],a[0],a[1])}],["占い・霊能をCOした人から相手へドラッグすると、結果(○)が付きます。結果をタップで ○→●→消去",()=>{const a=C(S0[0]),b=C(S0[2]);dHand(a[0],a[1],b[0],b[1]);line(a,b,"#8e44ad",2200)}],["中央の「投票記録」を押してから、投票した人から投票先へドラッグすると、その日の投票を記録できます",()=>{const bt=v.querySelector('[data-act="pvvr"]');if(bt){const r=bt.getBoundingClientRect();dHand(r.left+r.width/2,r.top+r.height/2,r.left+r.width/2,r.top+r.height/2)}setTimeout(()=>{const a=C(S0[1]),b=C(S0[2]);dHand(a[0],a[1],b[0],b[1]);line(a,b,"#b8860b",2200)},1300)}],["◀▶で日を切り替えると、その日の記録が表示されます",()=>{const b=v.querySelector('[data-act="pvvd"][data-v="1"]');if(b){const r=b.getBoundingClientRect();dHand(r.left+r.width/2,r.top+r.height/2,r.left+r.width/2,r.top+r.height/2)}}]];
  let n=0;const stop=()=>{window._pvDm=0;cap.remove();ln.remove();document.removeEventListener("pointerdown",stop,true)};document.addEventListener("pointerdown",stop,true);const go=()=>{if(!window._pvDm)return;if(n>=steps.length){stop();return}const[t,f]=steps[n++];cap.textContent=t;f();setTimeout(go,n===3?3800:2800)};go()}
 function simRun(sp){const bak=S,bG=[typeof GJI!=="undefined"?GJI:null,typeof ATI!=="undefined"?ATI:null];window._simQ=1;let out;try{S=JSON.parse(JSON.stringify(bak));const roles=(sp.players||[]).filter(r=>R[r]);if(!roles.length)return{err:"役職が分かりませんでした"};const pl=roles.slice();let f=0;while(pl.filter(r=>r==="村人").length<3&&f<3){pl.push("村人");f++}
- S.players=pl.map((r,i)=>mk((i+1)+"番",r));S.players.forEach(p=>p.alive=true);S.reg=Object.assign({},bak.reg||{},sp.reg||{});S.gm={done:1,st:"fin"};S.mode="";S.day=Math.max(1,+sp.day||2);S.nt={};S.pre={};S.proc=false;S.pend=[];S.log=[];S.hist=[];S.dl={};S.co={};S.fr=[];S.over="";S.fin=false;S.vt=null;S.ex=null;S.lw=null;S.tie=null;S.open=-1;
+ S.players=pl.map((r,i)=>mk((i+1)+"番",r));S.players.forEach(p=>p.alive=true);try{maidUpdate(true)}catch(e){}S.reg=Object.assign({},bak.reg||{},sp.reg||{});S.gm={done:1,st:"fin"};S.mode="";S.day=Math.max(1,+sp.day||2);S.nt={};S.pre={};S.proc=false;S.pend=[];S.log=[];S.hist=[];S.dl={};S.co={};S.fr=[];S.over="";S.fin=false;S.vt=null;S.ex=null;S.lw=null;S.tie=null;S.open=-1;
  const L0=()=>S.log.length,res=[];let st=0;const nmI=i=>S.players[i]?S.players[i].name:"?";
  if(sp.exec!=null&&S.players[sp.exec]){S.phase="day";st=L0();S.sx=+sp.exec;try{exec(S.sx)}catch(e){res.push("処刑処理でエラー: "+e.message)}res.push(...S.log.slice(st));S.phase="night";S.day++}
  S.phase="night";S.nt={};try{nightPanel(al().sort((a,b)=>R[PS()[a].role].g-R[PS()[b].role].g),"")}catch(e){}const keys=(S.tkeys||[]).map(k=>{let v={};try{v=vcInfo(k)||{}}catch(e){}return{k,role:v.role,verb:v.verb,pf:v.pf}}),used=new Set(),miss=[];
@@ -1491,7 +1491,7 @@ function vwInit(){{let ro=null;try{ro=localStorage.getItem("gm-role")}catch(e){}
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612060706";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612060711";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:0,ds1:0,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:15,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,musDfo:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -1768,6 +1768,7 @@ function lvReasons(i){const p=PS()[i],a=r=>PS().some((q,j)=>q.alive&&q.role===r&
  o.push(["離席・体調不良など","途中退場"]);return o}
 function onDeath(i){
  const p=PS()[i],r=p.dis?"":(p.as||p.role),L="自死(後追い)";
+ try{maidUpdate(false)}catch(e){}
  S.links.forEach(l=>{if(l.a===i)kill(l.b,l.L||L);if(l.m&&l.b===i)kill(l.a,l.L||L)});
  if(r==="切裂き男"&&!p.nde)pend(p.name+"(切裂き男): 死に際に1人を斬殺","pick","斬殺","","切裂き男");
  if(r==="ハンターA"&&!p.nde)pend(p.name+"(ハンターA): 死に際に1人を射殺","pick","射殺","","ハンターA");
@@ -1847,7 +1848,7 @@ PS().forEach((p,i)=>{if(isDev(p)&&!p.na&&!p.dis&&(p.alive||(p.dph==="night"&&p.d
 const ATK_T=(()=>{const o={};[["殺人きこり"],["半人狼"],["影狼"],["寿狼","道連れ狼","暴れ狼","人狼","林檎覚醒","ボス"],["ゾンビ"],["一匹狼"],["怠狼"]].forEach((a,i)=>a.forEach(r=>o[r]=i));return o})(),WRANK=["人良","半人狼","寿狼","林檎覚醒","道連れ狼","暴れ狼","人狼"],KN={atk:"襲撃",g:"護衛",x:"斬撃",f:"占い",trum:"ラッパ",o:"指定"};
 const wolfQ=()=>al().filter(i=>WRANK.includes(PS()[i].role)).sort((a,b)=>{const x=WRANK.indexOf(PS()[a].role),y=WRANK.indexOf(PS()[b].role);return x!==y?x-y:(PS()[a].star||0)-(PS()[b].star||0)});
 function maidUpdate(init){PS().forEach((p,i)=>{if(p.role!=="メイド"||!p.alive)return;
- if(!init&&p.mf!=null&&PS()[p.mf]&&!PS()[p.mf].alive){p.md=(p.md||0)+1;if(p.md>=2){leave(i);lg("メイド("+p.name+")は右隣が2人死亡したため退場");return}}
+ if(!init&&p.mf!=null&&PS()[p.mf]&&!PS()[p.mf].alive){p.md=(p.md||0)+1;if(p.md>=2){leave(i,"暇");lg("メイド("+p.name+")は右隣が続けて2人死亡したため、無所属のまま暇(右隣と同時に退場)");return}}
  const L=nb(i),r=L.length?L[L.length-1]:-1;if(r>=0){p.mf=r;p.fc=PS()[r].fc||R[PS()[r].role].f}})}
 function arwList(){const L=[],ok=v=>v!==undefined&&v!==""&&!isNaN(+v)&&PS()[+v],on=p=>p.alive||(p.dd===S.day&&p.dph==="night"),wv=PS().map((p,i)=>i).filter(i=>canAtk(PS()[i])&&on(PS()[i]));
  slots().forEach((s,k)=>{const v=S.nt["a"+k];if(!ok(v))return;const fr=s.own!==undefined&&PS()[s.own]?[s.own]:s.tin!==undefined&&PS()[s.tin]?[s.tin]:wv;fr.forEach(f=>L.push({a:f,t:+v,k:"襲撃",n:fr===wv?"人狼":(PS()[f].as||PS()[f].role)}))});
