@@ -50,6 +50,7 @@ body.fx .big2:not(.ok):not(.esc){color:#8d2a18}body.fx .sbub .big2,body.fx .pub 
 .rgdv .vwst:not(.fe-p) .sth{color:#f3e6c8!important;border-color:rgba(255,255,255,.25)!important}
 .rgdv .vwhm{width:min(100%,520px)!important;margin-left:auto!important;margin-right:auto!important;display:block!important}.rgdv .vwhm>section{width:100%!important;box-sizing:border-box}
 html body .rgdv.pv,html body.fx .rgdv.pv{background:#f4f2ee!important;background-image:none!important;color:#222;--pvbg:#fff;padding:0 0 32px!important;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
+.rgdv.pv .pvfl{display:flex;gap:14px;flex-wrap:wrap}.rgdv.pv .pvfl>div{flex:1 1 220px;min-width:0}.rgdv.pv .pvfl b{display:block;text-align:center;font-size:15px}.rgdv.pv .pvfl b span{display:block;font-size:20px}.rgdv.pv .pvfl .pvim img{max-width:240px}.rgdv.pv .pvwc{text-align:center;font-weight:700;margin:2px 0 12px}
 .rgdv.pv .pvhd{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e3dfd7;display:flex;align-items:center;justify-content:center;min-height:52px;padding:env(safe-area-inset-top,0px) 12px 0;box-sizing:border-box}
 .rgdv.pv .pvhd h2{margin:0;font-size:17px;font-weight:700;color:#222;font-family:inherit;letter-spacing:.04em}
 .rgdv.pv .pvbk{position:absolute;left:4px;bottom:6px;display:flex;align-items:center;gap:0;background:none!important;border:0!important;box-shadow:none!important;color:#8a3a2c!important;font-size:14px;font-family:inherit;padding:6px 8px;min-height:0;text-shadow:none!important}
@@ -1324,8 +1325,8 @@ function pvRoles(){const CO=[["人狼陣営",[0,1,2]],["村人陣営",[4,5,12,6,
 function pvStatic(k){
  if(k==="about")return `<div class="pvc"><p>人狼ゲームとは、村人と人狼役に別れ、会話で人狼を見つけ出していくゲームです。人狼側は正体がバレないよううまく村人を騙し、生き残りを目指します。</p></div>
 <h3 class="pvh">はじめる前に</h3><div class="pvc">${pvImg("g_before","配役→役確認")}<ol class="pvst"><li><b>配役</b>配られたカードを引き、他人にバレないよう確認。</li><li><b>役確認</b>全員顔を伏せ、GMが呼ぶ役職だけ顔（手）をあげ、名前を確認させる。<br><small>※GM＝ゲームマスター（司会）</small></li></ol></div>
-<h3 class="pvh">ゲームの流れ</h3><div class="pvc"><p>ゲームは2つのターンがあり、昼と夜のターンを繰り返し、各陣営の生存者の数を競う。</p>${pvImg("g_flow","昼のターン 議論→投票／夜のターン 襲撃")}</div>
-<h3 class="pvh">勝利条件</h3><div class="pvc">${pvImg("g_win","村：人狼を全て処刑。狼：村陣営と同数以上になる。")}</div>`;
+<h3 class="pvh">ゲームの流れ</h3><div class="pvc"><p>ゲームは2つのターンがあり、昼と夜のターンを繰り返し、各陣営の生存者の数を競う。</p><div class="pvfl"><div><b>昼のターン<span>議論→投票</span></b>${pvImg("g_day","昼のターン")}<p>人狼を見つけるために議論を行う。予め設定された時間が経過すると、多数決（投票）によって選ばれた人物を容疑者として処刑していく。</p></div><div><b>夜のターン<span>襲撃</span></b>${pvImg("g_night","夜のターン")}<p>全員顔を伏せ、人狼役が誰か1人襲撃して、村の人数を減らす。他、占師など、人狼特定に役立つ能力者なども順次GMに起こされ行動する。</p></div></div></div>
+<h3 class="pvh">勝利条件</h3><div class="pvc">${pvImg("g_winv","村陣営の勝利")}<p class="pvwc">人狼を全て処刑。</p>${pvImg("g_winw","人狼陣営の勝利")}<p class="pvwc">村陣営と同数以上になる。</p></div>`;
  if(k==="words")return `<div class="pvc pvtb"><dl class="pvdl">${PVW.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div><div class="pvc">${pvImg("terms","CO→スライド・白黒グレー・囲い・パンダ・指定・ローラー・グレラン・PPの図")}</div>
 <h3 class="pvh">ハンドサイン</h3><div class="pvc"><p>夜のターン、人狼同士の意思疎通はハンドサイン（簡易手話）を使うと便利です。GMの占・霊結果の通知もこれで行う場合があります。議論中、占・霊結果を示す場合にも利用されます。</p>${pvImg("hands","人間・人狼・占師・霊媒師・護衛・潜伏のハンドサイン")}</div>`;
  if(k==="bokoku")return `<div class="pvc"><p>亡国の人狼の役職一覧です。カードには、1枚に2つ役職名と能力が記載しているものがありますが、コチラでは、役職を陣営ごとに分けて紹介しています。記載の役職名や能力等に多数相違がありますが、当該内容を公式としてご配役下さい。</p><p>また、各役職の背景も確認して、このカードの世界観を楽しんで頂けると幸いです。</p></div>
