@@ -768,7 +768,15 @@ body.fx #newn::placeholder{color:rgba(120,78,38,.55)!important;opacity:1}
 body.fx .radd button.sec:focus-visible,body.fx .radd button.sec:active{background:color-mix(in srgb,var(--card) 55%,transparent)!important;outline:0}
 body.fx .pop.cpp.pcard{border-image:var(--im13) 30 fill/20px/0 stretch!important}
 body.fx .pop.cpp.plp{border-image:var(--im13) 30 fill/20px/0 stretch!important}
-body.fx .pop.cpp.pscr{border-image:var(--im13) 30 fill/20px/0 stretch!important}
+html body .pop.cpp.pscr,html body.fx .pop.cpp.pscr{background:#fff!important;background-image:none!important;border:0!important;border-image:none!important;border-radius:14px!important;box-shadow:0 8px 28px rgba(0,0,0,.3)!important;color:#2b2520!important;padding:16px!important;filter:none!important}
+html body .pop.pscr::before,html body .pop.pscr::after{display:none!important}
+html body .pop.pscr .pt{color:#2b2520!important;text-shadow:none!important}
+html body .pop.pscr button.sec,html body .pop.pscr button.pri,html body.fx .pop.pscr button.sec,html body.fx .pop.pscr button.pri{background:#fff!important;background-image:none!important;border:1.5px solid #cfc6b8!important;border-image:none!important;border-radius:10px!important;color:#3d342c!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;font-weight:700;min-height:42px;font-size:16px!important}
+html body .pop.pscr button::before,html body .pop.pscr button::after{display:none!important}
+html body .pop.pscr button.sec.ok,html body .pop.pscr button.pri,html body.fx .pop.pscr button.sec.ok,html body.fx .pop.pscr button.pri{background:#8d2a18!important;border-color:#8d2a18!important;color:#fff!important}
+html body .pop.pscr .mut{color:#6b6258!important}
+html body .pop.pscr input{border:1.5px solid #cfc6b8!important;border-radius:8px!important;padding:8px 10px!important;font-size:16px!important;background:#fff!important;min-height:40px}
+html body .pop.pscr div[style*="border-top"]{border-top-color:#e4ddd2!important}
 .cpw{position:relative}
 body.fx .pop.cpp.plp .cpi{overflow-x:hidden;overflow-y:auto;padding-right:46px;scroll-behavior:smooth;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}body.fx .pop.cpp.plp .cpi::-webkit-scrollbar{display:none}
 .cpa{position:absolute;right:0;top:0;bottom:0;width:38px;display:flex;flex-direction:column;justify-content:space-between;z-index:3}
@@ -1500,7 +1508,7 @@ function vwInit(){{let ro=null;try{ro=localStorage.getItem("gm-role")}catch(e){}
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612060837";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612060843";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:0,ds1:0,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:15,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,musDfo:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
