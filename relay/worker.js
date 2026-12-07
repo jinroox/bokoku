@@ -1,0 +1,312 @@
+// 新亡国の人狼 AI質問の中継サーバー（Cloudflare Workers）
+// GMのGeminiキーを暗号化した「合鍵」に変えて共有データに入れ、参加者の質問をGMのキーでGeminiに送る。
+// キーそのものはこのサーバーの外に出ない。秘密の鍵(SECRET)と管理者(ADMIN_ID/ADMIN_KEY)はCloudflareの変数(シークレット)に置く。
+let SECRET = "", ADMIN_ID = "", ADMIN_KEY = "";
+const OK_ORIGIN = /^(https:\/\/[a-z0-9-]+\.github\.io|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
+const G = "https://generativelanguage.googleapis.com/v1beta/";
+
+const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const ub64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+let _k;
+const aes = () => _k || (_k = crypto.subtle.importKey("raw", ub64(SECRET), "AES-GCM", false, ["encrypt", "decrypt"]));
+async function seal(key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aes(), new TextEncoder().encode(key));
+  return b64u(iv) + "." + b64u(ct);
+}
+async function unseal(t) {
+  try {
+    const [a, b] = String(t || "").split(".");
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(a) }, await aes(), ub64(b));
+    return new TextDecoder().decode(pt);
+  } catch (e) { return ""; }
+}
+
+
+// ===== GMアカウントとオンライン村(D1) =====
+let _hk, _dbOk;
+const hk = () => _hk || (_hk = crypto.subtle.importKey("raw", ub64(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]));
+const sign = async m => b64u(await crypto.subtle.sign("HMAC", await hk(), new TextEncoder().encode(m)));
+const sha2 = async m => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m)));
+async function mkTok(id, adm) { const exp = Date.now() + 1000 * 60 * 60 * 24 * 30, p = id + "." + (adm ? 1 : 0) + "." + exp; return p + "." + await sign(p); }
+async function chkTok(t) { const a = String(t || "").split("."); if (a.length !== 4) return null; const p = a.slice(0, 3).join("."); if (await sign(p) !== a[3] || +a[2] < Date.now()) return null; return { id: a[0], adm: a[1] === "1" }; }
+async function DB(env) {
+  if (!env || !env.DB) throw new Error("データベース(D1)が未設定です");
+  if (!_dbOk) {
+    await env.DB.batch([
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS gms(id TEXT PRIMARY KEY, ph TEXT, t INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, gm TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS mem(code TEXT, pid TEXT, name TEXT, pk TEXT, card TEXT, t INTEGER, PRIMARY KEY(code,pid))"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS fails(id TEXT PRIMARY KEY, n INTEGER, t INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)")]);
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
+    _dbOk = 1;
+  }
+  return env.DB;
+}
+async function online(p, b, env, J) {
+  const db = await DB(env);
+  if (p === "/o/login") {
+    const id = String(b.id || "").trim().toLowerCase(), pw = String(b.pw || ""), now = Date.now();
+    if (!id) return J({ error: { message: "IDを入れてください" } }, 400);
+    const f = await db.prepare("SELECT n,t FROM fails WHERE id=?").bind(id).first();
+    if (f && f.n >= 5 && now - f.t < 15 * 60000) return J({ error: { message: "ログインの失敗が続いたため、15分間ログインできません" } }, 429);
+    let ok = false, adm = false;
+    if (ADMIN_ID && id === ADMIN_ID) { ok = !!ADMIN_KEY && pw === ADMIN_KEY; adm = true; }
+    else { const r = await db.prepare("SELECT ph FROM gms WHERE id=?").bind(id).first(); ok = !!r && r.ph === await sha2("gm:" + id + ":" + pw); }
+    if (!ok) {
+      const n = f && now - f.t < 15 * 60000 ? f.n + 1 : 1;
+      await db.prepare("INSERT INTO fails(id,n,t) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET n=excluded.n, t=excluded.t").bind(id, n, now).run();
+      return J({ error: { message: "IDかパスワードが違います" } }, 403);
+    }
+    if (f) await db.prepare("DELETE FROM fails WHERE id=?").bind(id).run();
+    return J({ tok: await mkTok(id, adm), id, adm });
+  }
+  // ---- オンライン村(パスワード方式・ログイン不要) ----
+  const NOW = Date.now(), OLD = NOW - 30 * 60e3, END = "この村は終了しました（30分間つながっていませんでした）";
+  if (p === "/o/new") {
+    const pw = String(b.pw || "").trim();
+    if (pw.length < 4 || pw.length > 20) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
+    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<?)").bind(OLD).run();
+    await db.prepare("DELETE FROM orooms WHERE t<?").bind(OLD).run();
+    const pwh = await sha2("room:" + pw);
+    if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
+    const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t) VALUES(?,?,?,'open',NULL,0,?)").bind(code, pwh, await sha2("host:" + hs), Date.now()).run();
+    return J({ code, hs });
+  }
+  if (p === "/o/pjoin") {
+    const pw = String(b.pw || "").trim(), pid = String(b.pid || ""), name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
+    if (!pw) return J({ error: { message: "パスワードを入れてください" } }, 400);
+    if (!/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
+    if (!name) return J({ error: { message: "名前を入れてください" } }, 400);
+    if (pk.length > 1000) return J({ error: { message: "bad" } }, 400);
+    const rm = await db.prepare("SELECT code,st FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(await sha2("room:" + pw), OLD).first();
+    if (!rm) return J({ error: { message: "このパスワードの村はありません" } }, 404);
+    const code = rm.code;
+    if (await db.prepare("SELECT pid FROM mem WHERE code=? AND name=? AND pid<>?").bind(code, name, pid).first()) return J({ error: { message: "同じ名前の人がすでに参加しています" } }, 409);
+    const me = await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    if (!me) {
+      if (rm.st !== "open") return J({ error: { message: "この村は参加を締め切っています" } }, 409);
+      const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
+      if (c.n >= 40) return J({ error: { message: "参加者が多すぎます" } }, 409);
+    }
+    await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(code,pid) DO UPDATE SET name=excluded.name, pk=excluded.pk, ls=excluded.ls").bind(code, pid, name, pk, NOW, NOW).run();
+    return J({ code });
+  }
+  if (p === "/o/pme" || p === "/o/pleave") {
+    const code = String(b.code || ""), pid = String(b.pid || "");
+    const rm = await db.prepare("SELECT st,pub,rev,t FROM orooms WHERE code=?").bind(code).first();
+    if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
+    if (p === "/o/pleave") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, pid).run(); return J({ ok: true }); }
+    const me = await db.prepare("SELECT name,card,COALESCE(ls,t) AS ls FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    if (!me) return J({ error: { message: "30分間つながっていなかったため、村から外れました" } }, 404);
+    if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
+    const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
+    const L = ms.results || [];
+    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, me: me ? { name: me.name, card: me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+  }
+  // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
+  if (p === "/o/rt") {
+    if (!env.RT_APP || !env.RT_KEY) return J({ error: { message: "通話の設定(RT_APP / RT_KEY)がまだです" } }, 503);
+    const code = String(b.code || ""), pid = String(b.pid || ""), op = String(b.op || "");
+    const rm = await db.prepare("SELECT st,t FROM orooms WHERE code=?").bind(code).first();
+    if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
+    const me = await db.prepare("SELECT rs FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    if (!me) return J({ error: { message: "この村に参加していません" } }, 403);
+    if (op === "mute") { await db.prepare("UPDATE mem SET mu=? WHERE code=? AND pid=?").bind(b.m ? 1 : 0, code, pid).run(); return J({ ok: true }); }
+    const RT = "https://rtc.live.cloudflare.com/v1/apps/" + env.RT_APP + "/sessions/", H = { Authorization: "Bearer " + env.RT_KEY, "Content-Type": "application/json" };
+    if (op === "new") {
+      const r = await fetch(RT + "new", { method: "POST", headers: H }), j = await r.json();
+      if (!j.sessionId) return J({ error: { message: "通話を始められませんでした" } }, 502);
+      await db.prepare("UPDATE mem SET rs=?, mu=0 WHERE code=? AND pid=?").bind(j.sessionId, code, pid).run();
+      return J({ sid: j.sessionId });
+    }
+    const sid = String(b.sid || "");
+    if (!sid || sid !== me.rs) return J({ error: { message: "通話の接続が切れました" } }, 409);
+    const body = JSON.stringify(b.body || {});
+    if (body.length > 60000) return J({ error: { message: "bad" } }, 413);
+    const path = op === "tracks" ? ["tracks/new", "POST"] : op === "reneg" ? ["renegotiate", "PUT"] : op === "close" ? ["tracks/close", "PUT"] : null;
+    if (!path) return J({ error: { message: "bad" } }, 400);
+    const r = await fetch(RT + sid + "/" + path[0], { method: path[1], headers: H, body });
+    return J(await r.json(), r.ok ? 200 : 502);
+  }
+  if (p.startsWith("/o/h/")) {
+    const code = String(b.code || ""), rm = await db.prepare("SELECT hsh,st,t FROM orooms WHERE code=?").bind(code).first();
+    if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
+    if (rm.hsh !== await sha2("host:" + String(b.hs || ""))) return J({ error: { message: "この村を操作する権限がありません" } }, 403);
+    const touch = db.prepare("UPDATE orooms SET t=? WHERE code=? AND t<?").bind(NOW, code, NOW - 60e3);
+    if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
+    if (p === "/o/h/st") { const st = String(b.st || ""); if (!["open", "closed", "locked"].includes(st)) return J({ error: { message: "bad" } }, 400); await db.prepare("UPDATE orooms SET st=?, rev=rev+1, t=? WHERE code=?").bind(st, Date.now(), code).run(); return J({ ok: true }); }
+    if (p === "/o/h/kick") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, String(b.pid || "")).run(); return J({ ok: true }); }
+    if (p === "/o/h/pub") {
+      const pub = JSON.stringify(b.pub || null); if (pub.length > 200000) return J({ error: { message: "データが大きすぎます" } }, 413);
+      const st = [db.prepare("UPDATE orooms SET pub=?, rev=rev+1, t=?" + (b.start ? ", st='started'" : "") + " WHERE code=?").bind(pub, Date.now(), code)];
+      for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 6000) continue; st.push(db.prepare("UPDATE mem SET card=? WHERE code=? AND pid=?").bind(v, code, pid)); }
+      await db.batch(st); return J({ ok: true });
+    }
+    return J({ error: { message: "not found" } }, 404);
+  }
+  if (p === "/o/join" || p === "/o/me" || p === "/o/leave") {
+    const code = String(b.code || "").toUpperCase(), pid = String(b.pid || "");
+    if (!/^[A-Z0-9]{4,8}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "合言葉が正しくありません" } }, 400);
+    const rm = await db.prepare("SELECT st,pub,rev FROM rooms WHERE code=?").bind(code).first();
+    if (!rm) return J({ error: { message: "この合言葉の村はありません" } }, 404);
+    if (p === "/o/join") {
+      const name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
+      if (!name) return J({ error: { message: "名前を入れてください" } }, 400);
+      if (pk.length > 1000) return J({ error: { message: "bad" } }, 400);
+      const ex = await db.prepare("SELECT pid FROM mem WHERE code=? AND name=? AND pid<>?").bind(code, name, pid).first();
+      if (ex) return J({ error: { message: "同じ名前の人がすでに参加しています" } }, 409);
+      const me = await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+      if (!me) {
+        if (rm.st !== "open") return J({ error: { message: "この村はすでに始まっています" } }, 409);
+        const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
+        if (c.n >= 40) return J({ error: { message: "参加者が多すぎます" } }, 409);
+      }
+      await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t) VALUES(?,?,?,?,NULL,?) ON CONFLICT(code,pid) DO UPDATE SET name=excluded.name, pk=excluded.pk").bind(code, pid, name, pk, Date.now()).run();
+      return J({ ok: true });
+    }
+    if (p === "/o/leave") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, pid).run(); return J({ ok: true }); }
+    const me = await db.prepare("SELECT name,card FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    const ms = await db.prepare("SELECT name FROM mem WHERE code=? ORDER BY t").bind(code).all();
+    return J({ st: rm.st, rev: rm.rev, pub: rm.st === "started" ? rm.pub : null, me: me ? { name: me.name, card: me.card } : null, names: (ms.results || []).map(x => x.name) });
+  }
+  const u = await chkTok(b.tok);
+  if (!u) return J({ error: { message: "ログインし直してください" } }, 401);
+  if (p.startsWith("/o/adm/")) {
+    if (!u.adm) return J({ error: { message: "権限がありません" } }, 403);
+    if (p === "/o/adm/list") { const r = await db.prepare("SELECT id,t FROM gms ORDER BY t DESC").all(); return J({ items: r.results || [] }); }
+    const id = String(b.id || "").trim().toLowerCase();
+    if (!/^[a-z0-9_-]{3,20}$/.test(id) || id === "admin" || id === ADMIN_ID) return J({ error: { message: "IDは半角英数字3〜20文字です" } }, 400);
+    if (p === "/o/adm/add") {
+      const pw = String(b.pw || "");
+      if (pw.length < 6) return J({ error: { message: "パスワードは6文字以上です" } }, 400);
+      await db.prepare("INSERT INTO gms(id,ph,t) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET ph=excluded.ph").bind(id, await sha2("gm:" + id + ":" + pw), Date.now()).run();
+      return J({ ok: true });
+    }
+    if (p === "/o/adm/del") { await db.prepare("DELETE FROM gms WHERE id=?").bind(id).run(); return J({ ok: true }); }
+  }
+  if (p === "/o/pass") {
+    if (u.adm) return J({ error: { message: "管理者のパスワードはここでは変えられません" } }, 400);
+    const pw = String(b.pw || "");
+    if (pw.length < 6) return J({ error: { message: "パスワードは6文字以上です" } }, 400);
+    await db.prepare("UPDATE gms SET ph=? WHERE id=?").bind(await sha2("gm:" + u.id + ":" + pw), u.id).run();
+    return J({ ok: true });
+  }
+  if (p === "/o/room/new") {
+    const old = Date.now() - 864e5 * 3;
+    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM rooms WHERE t<?)").bind(old).run();
+    await db.prepare("DELETE FROM rooms WHERE t<?").bind(old).run();
+    const C = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    for (let k = 0; k < 8; k++) {
+      const a = crypto.getRandomValues(new Uint8Array(5)), code = [...a].map(x => C[x % C.length]).join("");
+      const r = await db.prepare("INSERT OR IGNORE INTO rooms(code,gm,st,pub,rev,t) VALUES(?,?,'open',NULL,0,?)").bind(code, u.id, Date.now()).run();
+      if (r.meta && r.meta.changes) return J({ code });
+    }
+    return J({ error: { message: "合言葉を作れませんでした" } }, 500);
+  }
+  const code = String(b.code || "").toUpperCase(), rm = await db.prepare("SELECT gm,st FROM rooms WHERE code=?").bind(code).first();
+  if (!rm || (rm.gm !== u.id && !u.adm)) return J({ error: { message: "この村を操作する権限がありません" } }, 403);
+  if (p === "/o/room/state") { const ms = await db.prepare("SELECT pid,name,pk FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
+  if (p === "/o/room/deal") {
+    const pub = JSON.stringify(b.pub || null);
+    if (pub.length > 150000) return J({ error: { message: "データが大きすぎます" } }, 413);
+    const st = [db.prepare("UPDATE rooms SET st='started', pub=?, rev=rev+1, t=? WHERE code=?").bind(pub, Date.now(), code)];
+    for (const [pid, c] of Object.entries(b.cards || {})) { const v = JSON.stringify(c); if (v.length > 6000) continue; st.push(db.prepare("UPDATE mem SET card=? WHERE code=? AND pid=?").bind(v, code, pid)); }
+    await db.batch(st);
+    return J({ ok: true });
+  }
+  if (p === "/o/room/reopen") { await db.batch([db.prepare("UPDATE rooms SET st='open', pub=NULL, rev=rev+1, t=? WHERE code=?").bind(Date.now(), code), db.prepare("UPDATE mem SET card=NULL WHERE code=?").bind(code)]); return J({ ok: true }); }
+  if (p === "/o/room/kick") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, String(b.pid || "")).run(); return J({ ok: true }); }
+  return J({ error: { message: "not found" } }, 404);
+}
+
+export default {
+  async fetch(req, env) {
+    SECRET = (env && env.SECRET) || ""; ADMIN_ID = (env && env.ADMIN_ID) || ""; ADMIN_KEY = (env && env.ADMIN_KEY) || "";
+    if (!SECRET) return new Response(JSON.stringify({ error: { message: "サーバーの設定(SECRET)がまだです" } }), { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+    const o = req.headers.get("Origin") || "";
+    const ok = OK_ORIGIN.test(o);
+    const H = { "Access-Control-Allow-Origin": ok ? o : "null", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin", "Content-Type": "application/json" };
+    const J = (x, s = 200) => new Response(JSON.stringify(x), { status: s, headers: H });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
+    if (req.method === "GET") return J({ ok: true, app: "jinro-ai" });
+    if (!ok) return J({ error: { message: "このページからは使えません" } }, 403);
+    if (req.method !== "POST") return J({ error: { message: "method" } }, 405);
+    let b;
+    try { b = await req.json(); } catch (e) { return J({ error: { message: "bad request" } }, 400); }
+    const p = new URL(req.url).pathname;
+
+    if (p === "/seal") {
+      const key = String(b.key || "").trim();
+      if (!/^[0-9A-Za-z_.-]{20,200}$/.test(key)) return J({ error: { message: "API key not valid" } }, 400);
+      const r = await fetch(G + "models?pageSize=1", { headers: { "x-goog-api-key": key } });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); return J({ error: (j && j.error) || { message: "API key not valid" } }, 400); }
+      return J({ t: await seal(key) });
+    }
+
+    if (p.startsWith("/o/")) { try { return await online(p, b, env, J); } catch (e) { return J({ error: { message: String(e.message || e) } }, 500); } }
+    // ===== 村の共有(ID+パスワード) =====
+    if (p.startsWith("/s/")) {
+      if (!env || !(env.SHARE || env.KV)) return J({ error: { message: "共有の保存場所(KV)が未設定です" } }, 500);
+      const KV = env.SHARE || env.KV, id = String(b.id || "").toLowerCase();
+      if (!/^[a-z0-9_-]{3,20}$/.test(id)) return J({ error: { message: "IDは半角英数字(3〜20文字)です" } }, 400);
+      const sha = async s => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+      const owner = async () => { const o = await KV.get("o:" + id); return o && o === await sha("own:" + String(b.own || "")); };
+      if (p === "/s/reg") {
+        if (String(b.own || "").length < 20) return J({ error: { message: "bad" } }, 400);
+        const o = await KV.get("o:" + id);
+        if (o) return o === await sha("own:" + b.own) ? J({ ok: true }) : J({ error: { message: "このIDはすでに使われています" } }, 409);
+        await KV.put("o:" + id, await sha("own:" + b.own));
+        return J({ ok: true });
+      }
+      if (p === "/s/get") {
+        const slot = String(b.slot || "cur");
+        if (slot !== "cur" && !(await owner())) return J({ error: { message: "権限がありません" } }, 403);
+        if (!/^(cur|a\d{10,14})$/.test(slot)) return J({ error: { message: "bad" } }, 400);
+        const v = await KV.get("d:" + id + ":" + slot);
+        return v ? new Response(v, { status: 200, headers: H }) : J({ error: { message: "まだ公開されていません" } }, 404);
+      }
+      if (!(await owner())) return J({ error: { message: "このIDを操作する権限がありません" } }, 403);
+      if (p === "/s/put") {
+        const slot = String(b.slot || "cur");
+        if (!/^(cur|a\d{10,14})$/.test(slot)) return J({ error: { message: "bad" } }, 400);
+        const v = JSON.stringify({ x: String(b.data || ""), t: Date.now(), m: b.meta || null });
+        if (v.length > 300000) return J({ error: { message: "データが大きすぎます" } }, 413);
+        await KV.put("d:" + id + ":" + slot, v, slot === "cur" ? { expirationTtl: 60 * 60 * 24 * 90 } : { metadata: b.meta || null });
+        return J({ ok: true });
+      }
+      if (p === "/s/list") {
+        const r = await KV.list({ prefix: "d:" + id + ":a", limit: 200 });
+        return J({ items: r.keys.map(k => ({ slot: k.name.split(":").pop(), meta: k.metadata || null })) });
+      }
+      if (p === "/s/del") {
+        const slot = String(b.slot || "");
+        if (!/^a\d{10,14}$/.test(slot)) return J({ error: { message: "bad" } }, 400);
+        await KV.delete("d:" + id + ":" + slot);
+        return J({ ok: true });
+      }
+      return J({ error: { message: "not found" } }, 404);
+    }
+
+    const key = await unseal(b.t);
+    if (!key) return J({ error: { message: "GMのAI設定が無効です" } }, 400);
+
+    if (p === "/models") {
+      const r = await fetch(G + "models?pageSize=1000", { headers: { "x-goog-api-key": key } });
+      return new Response(r.body, { status: r.status, headers: H });
+    }
+    if (p === "/gen") {
+      const m = String(b.model || "");
+      if (!/^[a-z0-9.-]+$/.test(m) || !/flash/.test(m)) return J({ error: { message: "model" } }, 400);
+      const body = JSON.stringify(b.body || {});
+      if (body.length > 100000) return J({ error: { message: "too large" } }, 413);
+      const r = await fetch(G + "models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body });
+      return new Response(r.body, { status: r.status, headers: H });
+    }
+    return J({ error: { message: "not found" } }, 404);
+  }
+};

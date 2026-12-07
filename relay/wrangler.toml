@@ -1,0 +1,17 @@
+# 新亡国の人狼 中継サーバー(jinro-ai)。GitHubにUPすると自動でCloudflareに反映される。
+# 秘密の値(SECRET/ADMIN_ID/ADMIN_KEY/RT_KEY)はここに書かず、Cloudflareの変数(シークレット)に置く。
+name = "jinro-ai"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+account_id = "8bdd2b7da5ee03992ca0c9b0c2bcf392"
+workers_dev = true
+keep_vars = true
+
+[[kv_namespaces]]
+binding = "SHARE"
+id = "be4bf2ce1ca7444293a4b78aa026110a"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jinro-db"
+database_id = "49099083-437c-4219-ab4d-ae959d88cbf0"
