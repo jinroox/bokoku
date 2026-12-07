@@ -42,6 +42,8 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN act TEXT").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
     _dbOk = 1;
   }
   return env.DB;
@@ -96,17 +98,18 @@ async function online(p, b, env, J) {
     await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(code,pid) DO UPDATE SET name=excluded.name, pk=excluded.pk, ls=excluded.ls").bind(code, pid, name, pk, NOW, NOW).run();
     return J({ code });
   }
-  if (p === "/o/pme" || p === "/o/pleave") {
+  if (p === "/o/pme" || p === "/o/pleave" || p === "/o/pact") {
     const code = String(b.code || ""), pid = String(b.pid || "");
     const rm = await db.prepare("SELECT st,pub,rev,t FROM orooms WHERE code=?").bind(code).first();
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
     if (p === "/o/pleave") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, pid).run(); return J({ ok: true }); }
-    const me = await db.prepare("SELECT name,card,COALESCE(ls,t) AS ls FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    if (p === "/o/pact") { const a = JSON.stringify(b.a || null); if (a.length > 20000) return J({ error: { message: "bad" } }, 413); await db.prepare("UPDATE mem SET act=?, ls=? WHERE code=? AND pid=?").bind(a, NOW, code, pid).run(); return J({ ok: true }); }
+    const me = await db.prepare("SELECT name,card,COALESCE(crev,0) AS crev,COALESCE(ls,t) AS ls FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) return J({ error: { message: "30分間つながっていなかったため、村から外れました" } }, 404);
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
     const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, me: me ? { name: me.name, card: me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
@@ -138,13 +141,14 @@ async function online(p, b, env, J) {
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
     if (rm.hsh !== await sha2("host:" + String(b.hs || ""))) return J({ error: { message: "この村を操作する権限がありません" } }, 403);
     const touch = db.prepare("UPDATE orooms SET t=? WHERE code=? AND t<?").bind(NOW, code, NOW - 60e3);
-    if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
+    if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk,act FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
+    if (p === "/o/h/cards") { const st = []; for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); } if (st.length) await db.batch(st); await touch.run(); return J({ ok: true }); }
     if (p === "/o/h/st") { const st = String(b.st || ""); if (!["open", "closed", "locked"].includes(st)) return J({ error: { message: "bad" } }, 400); await db.prepare("UPDATE orooms SET st=?, rev=rev+1, t=? WHERE code=?").bind(st, Date.now(), code).run(); return J({ ok: true }); }
     if (p === "/o/h/kick") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, String(b.pid || "")).run(); return J({ ok: true }); }
     if (p === "/o/h/pub") {
       const pub = JSON.stringify(b.pub || null); if (pub.length > 200000) return J({ error: { message: "データが大きすぎます" } }, 413);
       const st = [db.prepare("UPDATE orooms SET pub=?, rev=rev+1, t=?" + (b.start ? ", st='started'" : "") + " WHERE code=?").bind(pub, Date.now(), code)];
-      for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 6000) continue; st.push(db.prepare("UPDATE mem SET card=? WHERE code=? AND pid=?").bind(v, code, pid)); }
+      for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); }
       await db.batch(st); return J({ ok: true });
     }
     return J({ error: { message: "not found" } }, 404);
