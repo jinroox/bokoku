@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">亡国の人狼＋</string>
+    <string name="title_activity_main">亡国の人狼＋</string>
+    <string name="package_name">mumei.bokoku</string>
+    <string name="custom_url_scheme">mumei.bokoku</string>
+</resources>
