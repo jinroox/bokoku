@@ -3,8 +3,8 @@
   "appName": "亡国の人狼＋",
   "webDir": "www",
   "server": {
-    "url": "https://jinroox.github.io/bokoku/",
-    "cleartext": false,
+    "url": "http://127.0.0.1:8080/",
+    "cleartext": true,
     "errorPath": "offline.html"
   },
   "android": {

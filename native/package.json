@@ -2,7 +2,7 @@
   "name": "jinro-gm-native",
   "version": "1.0.0",
   "private": true,
-  "description": "新亡国の人狼 GM支援 ネイティブ版ラッパー(アプリ本体はGitHub Pagesから読み込み)",
+  "description": "新亡国の人狼 GM支援 ネイティブ版(端末内のオフラインサーバーから読み込み、参加者にも配る)",
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
