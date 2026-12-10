@@ -225,6 +225,7 @@ html body:not(#_) .rgdv.pv.gx hr{border-color:#3a3246}
 html body:not(#_) .rgdv.pv.gx .pvhl,html body:not(#_) .rgdv.pv.gx .pvhl p,html body:not(#_) .rgdv.pv.gx .pvhl li,html body:not(#_) .rgdv.pv.gx .pvhl td,html body:not(#_) .rgdv.pv.gx .pvhl th{color:#f6f3fa}
 html body:not(#_) .rgdv.pv.gx .pvrn b{filter:brightness(1.9) saturate(1.2)}
 html body:not(#_) .rgdv.pv.gx .pvrd{color:#e6e0ee}
+html body:not(#_) .rgdv.pv.gx .pvim{background:transparent!important}
 </style></head><body>
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
@@ -1475,7 +1476,7 @@ const ROLEART={"村人":{"c":"1_71_2157","f":"争いや天災で各地から流�
 const PVIMG="img/",PVV="20261205d";
 const PVT={rr:"配役・レギュレーション",seat:"席順",r:"配役・役職",set:"レギュレーション",win:"勝利条件",ord:"処理について",jdg:"用語・表記について",l:"ログ",about:"人狼ゲームとは",words:"基本的な人狼用語",bokoku:"亡国の人狼について",presets:"定型レギュレーション",roles:"役職一覧",rules:"勝利条件等",glossary:"用語・表記について",village:"今回の村",ai:"AIに質問する"};
 const PVW=[["CO","自分の役職名を宣言すること。カミングアウト。"],["GJ","騎士が人狼の襲撃を防ぐこと。グッジョブ。"],["PP","狼狂票が村より多数の状態。パワープレイ。同数はRPP。"],["白/黒/グレー","占（霊）結果。黒＝人狼 / 白＝人狼以外 / グレー＝未識別。"],["グレラン","全グレーを対象に、各自が任意で投票すること。"],["ローラー","霊ロラ、占ロラなど、対象者を全員処刑すること。"],["ライン","人狼など同陣営の仲間のつながり。"],["フルオープン","全役職者が名乗り出ること。大抵は騎士を除く。"],["スライド","宣言した役職を撤回し、違う役職を宣言すること。"],["パンダ","二名（占や霊）の判定（白 / 黒）が異なること。"],["メタ","プレイ外の情報。「前回も〇〇だった」など。"],["ベグ","人狼が占師を本物か狂人か無判別で咬むこと。"],["真/人外","真＝本物 / 人外＝人狼・狂人等、村陣営以外。"],["指定","票を合わせるため、その日の処刑対象者を決めること。"],["囲い","占師騙りの狂人および人狼が、人狼に白判定を出すこと。"],["誤爆","占師騙りの狂人が、人狼に黒判定を出すこと。"],["溶け（呪殺）","占師に占われて死亡する特殊な死に方。呪殺とも言う。"]];
-const pvImg=(f,alt,cls)=>`<div class="pvim${cls?" "+cls:""}"><img src="${PVIMG}${f}.webp?v=${PVV}" alt="${esc(alt||"")}" loading="lazy"></div>`;
+const pvImg=(f,alt,cls)=>`<div class="pvim${cls?" "+cls:""}"><img src="${PVIMG}${pvGx()?"gx/":""}${f}.webp?v=${PVV}" alt="${esc(alt||"")}" loading="lazy"></div>`;
 function pvGloSec(k){const o=window._ghk;window._ghk=k;let h="";try{h=gloPage()}catch(e){}finally{window._ghk=o}const m=/<section class="plain gloP">([\s\S]*)<\/section><\/div>$/.exec(h);return m?m[1]:""}
 const pvMK=d=>"pvm:"+JSON.stringify([d.st||[],d.sel||{}]).replace(/[^\w　-鿿]/g,"").slice(0,180);
 function pvMemo(d){let m=null;try{m=JSON.parse(localStorage.getItem(pvMK(d))||"null")}catch(e){}if(!m||typeof m!=="object")m={};m.co=m.co||{};m.cq=Array.isArray(m.cq)?m.cq:Object.keys(m.co).map(Number);m.fr=Array.isArray(m.fr)?m.fr:[];m.vt=m.vt&&typeof m.vt==="object"?m.vt:{};m.vd=+m.vd||1;m.dd=m.dd&&typeof m.dd==="object"?m.dd:{};if(Array.isArray(m.ln)){m.ln.forEach(([a,b,c])=>{if(m.co[a]&&!m.fr.some(x=>x.f===a&&x.t===b))m.fr.push({f:a,t:b,v:c==="b"?"●":"○"})});delete m.ln}return m}
