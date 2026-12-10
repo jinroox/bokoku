@@ -5,6 +5,8 @@ on:
     paths:
       - "native/**"
       - ".github/workflows/build-android.yml"
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -31,3 +33,12 @@ jobs:
         with:
           name: jinro-gm-debug-apk
           path: native/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK to release
+        if: github.ref == 'refs/heads/main'
+        working-directory: native/android/app/build/outputs/apk/debug
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app-debug.apk bokoku-gm.apk
+          gh release view apk -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create apk -R "$GITHUB_REPOSITORY" --title "Android APK" --notes "亡国の人狼＋ GMアプリ Android版(最新)"
+          gh release upload apk bokoku-gm.apk -R "$GITHUB_REPOSITORY" --clobber
