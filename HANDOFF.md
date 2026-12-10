@@ -34,7 +34,8 @@ git pull --rebase origin main && git push origin main
 | `native/` | Capacitor 7 の Androidラッパー(アプリ名「亡国の人狼＋」、ID `mumei.bokoku`) |
 | `relay/` | Cloudflare Worker(共有サーバー)。`deploy-relay.yml` で配備 |
 | `.github/workflows/` | `build-android.yml`(APK→Releases)、`deploy-relay.yml` |
-| ブランチ `offline`(ローカルのみだった) | 別アプリ「亡国の人狼 オフライン」用のオフラインサーバー版の保存 |
+| ブランチ `offline` | 別アプリ「亡国の人狼 オフライン」用のオフラインサーバー版の保存(`native/HANDOFF-offline.md` 参照) |
+| `docs/SPEC.md` | 持ち主がこれまでに出した仕様・方針の履歴(実装前に必ず参照) |
 
 ### index.html の主な部品
 - `RL`: 役職定義の文字列。1行 `名前|グループ|行動種別|説明文`。`R[役職名].t` が説明文。
@@ -69,7 +70,6 @@ git pull --rebase origin main && git push origin main
 - 脱獄囚の夜の潜伏処理(新仕様の説明文は反映済み、処理が未実装)。持ち主に確認が必要な点: 潜伏先が襲撃/護衛されたとき誰が死ぬか、「回避」の範囲(襲撃・護衛だけか、他の能力も含むか)。処刑時に騎士が1人もいないときは従来どおり「いなくなりました」と公報している(要確認)。
 - オフライン版(別アプリ・appId `mumei.bokoku.offline`)への分離は未着手。QR設計(Wi-Fi QRを残すか)も未決。
 - その他: 遺言のデフォルト選択、アプリGMでGM専用設定を隠す、狼少女の表記、ストア用アイコン、署名付きリリースAPK。
-- 配役確認のレギュ詳細仕様の長い履歴は、必要なら `docs/SPEC.md` に書き出す(要・持ち主の許可。このリポジトリは公開)。
 
 ## 6. 動作確認の方法
 - ローカル: `python3 -m http.server 8000` で `index.html` を配信し、Playwright(Chromium、幅390×高さ760)で画面を測る。
@@ -77,4 +77,5 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-10 仕様履歴 docs/SPEC.md を追加、offline ブランチをGitHubに保存。
 - 2026-12-10 引き継ぎ書を作成。直近の変更: 戻るボタン対応、トップにAPKリンク、拡大時の木のボタン/紙の固定、大司教の二択をGM吹き出しに表示、陣営表記を「人狼陣営/村人陣営」に。
