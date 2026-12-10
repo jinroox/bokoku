@@ -1812,7 +1812,7 @@ function pvStatic(k){if(k==="ai")return aiPage();
  return ""}
 const pvRow=(k,act,v,sub)=>`<button class="pvr" data-act="${act}" data-v="${v}">${pvIc(k)}<span class="pvrt">${esc(PVT[k]||k)}${sub?`<small>${esc(sub)}</small>`:""}</span>${pvIc("go").replace('class="pvi"','class="pvi pvgo"')}</button>`;
 const pvGen=act=>`<h3 class="pvg">はじめての方へ</h3><div class="pvl">${["about","words","bokoku"].map(k=>pvRow(k,act,k)).join("")}</div>`;
-function pvGx(){try{return localStorage.getItem("gm-pvgx")==="1"}catch(e){return false}}
+function pvGx(){try{return localStorage.getItem("gm-pvgx")!=="0"}catch(e){return true}}
 const pvGxI=()=>`<svg class="pvi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.2L21 12l-6.8 2.8L12 21l-2.2-6.2L3 12l6.8-2.8z"/></svg>`;
 function pvHead(t,backAct,backLbl){return `<header class="pvhd">${backAct?`<button class="pvbk" data-act="${backAct}">${pvIc("back")}<span>${esc(backLbl||"戻る")}</span></button>`:""}<h2>${esc(t)}</h2></header>`}
 function pvVillage(d,tab){
