@@ -45,6 +45,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN act TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN nm TEXT").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN kd TEXT").run(); } catch (e) {}
     _dbOk = 1;
   }
   return env.DB;
@@ -77,13 +78,21 @@ async function online(p, b, env, J) {
     const pwh = await sha2("room:" + pw);
     if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
     const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    const nm = String(b.nm || "").trim().slice(0, 12) || null;
-    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t,nm) VALUES(?,?,?,'open',NULL,0,?,?)").bind(code, pwh, await sha2("host:" + hs), Date.now(), nm).run();
+    const nm = String(b.nm || "").trim().slice(0, 12) || null, kd = ["v", "s", "o"].includes(b.kd) ? b.kd : "o";
+    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t,nm,kd) VALUES(?,?,?,'open',NULL,0,?,?,?)").bind(code, pwh, await sha2("host:" + hs), Date.now(), nm, kd).run();
     return J({ code, hs });
   }
   if (p === "/o/list") {
-    const r = await db.prepare("SELECT o.nm AS nm, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE o.st='open' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
-    return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n })) });
+    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
+    return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n, st: x.st, kd: x.kd, pb: x.pb ? 1 : 0 })) });
+  }
+  // 見るだけ(名前不要): ホスト名の村で公開中のレギュ・ログを返す
+  if (p === "/o/view") {
+    const pw = String(b.pw || "").trim();
+    if (!pw) return J({ error: { message: "bad" } }, 400);
+    const rm = await db.prepare("SELECT st,pub,rev,nm FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(await sha2("room:" + pw), OLD).first();
+    if (!rm) return J({ error: { message: "その村は見つかりませんでした（終了したか、30分間つながっていません）" } }, 404);
+    return J({ st: rm.st, rev: rm.rev, nm: rm.nm, pub: rm.pub });
   }
   if (p === "/o/pjoin") {
     const pw = String(b.pw || "").trim(), pid = String(b.pid || ""), name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
