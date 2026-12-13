@@ -168,6 +168,7 @@ html body:not(#_) .rgdv.pv.gx .pvrn b{filter:none!important}html body:not(#_) .r
 html body:not(#_) .rgdv.pv.gx .pvri{position:relative;isolation:isolate}html body:not(#_) .rgdv.pv.gx .pvri::before{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--fc) 85%,transparent) 0%,color-mix(in srgb,var(--fc) 45%,transparent) 38%,transparent 68%);filter:blur(4px);z-index:-1;pointer-events:none}html body:not(#_) .rgdv.pv.gx .pvri img{position:relative;filter:saturate(1.3)}
 html body:not(#_) .rgdv.pv .pvrc>.pvri{flex:0 0 104px!important;width:104px!important;max-width:104px!important;min-width:104px!important;justify-content:center!important}html body:not(#_) .rgdv.pv .pvrc>.pvri.pvwd{justify-content:flex-end!important}html body:not(#_) .rgdv.pv .pvrc>.pvri img{max-width:none!important;flex:0 0 auto}html body:not(#_) .rgdv.pv .pvc:has(.pvrc){overflow:hidden}
 html body:not(#_) .rgdv.pv .pvrc>.pvri.pvkg{justify-content:flex-start!important;margin-left:-14px;flex-basis:118px!important;width:118px!important;max-width:118px!important;min-width:118px!important}
+html body:not(#_) .rgdv.pv.gx .pvhl h3.fch{color:#fff!important;border-left:4px solid var(--hc)!important;padding:3px 0 3px 10px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 22%,transparent),transparent 75%)!important;border-radius:0 4px 4px 0;margin-top:18px!important}html body:not(#_) .rgdv.pv.gx .pvhl .hlu li::marker{color:var(--hc,#fa1e4e)}html body:not(#_) .rgdv.pv.gx .pvhl b{filter:none!important}
 </style><style id="pvgx-css">
 .rgdv.pv .pvrow2{display:flex;gap:8px}.rgdv.pv .pvrow2 .pvr{flex:1 1 auto;min-width:0;width:auto}.rgdv.pv .pvrow2 .pvr.pvgxb{flex:none;width:52px;justify-content:center;padding:0}
 /*pvgx: 赤×黒テーマ(◇で切替)*/
@@ -1941,7 +1942,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612132051";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612132053";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -4040,6 +4041,16 @@ function rlkApply(){const L=(S.cfg&&S.cfg.rlk2)||RLKDEF,blks=new Set();document.
  let st=null;try{st=JSON.parse(sessionStorage.getItem(K)||"null")}catch(e){}
  if(st&&!window._vw&&!/^#/.test(location.hash||"")){try{window._ttl=0;window._vw={st:"ok",mode:"list",tab:st.tab||"menu"};window._pvA=st.pvA||{};window._pvF=st.pvF;vwPres();const p=vwNet();render();const go=()=>{if(st.d&&window._net&&window._vw&&!window._vw.d){Object.assign(window._vw,{d:window._net,back:1,tab:st.dt||"rr"});render()}requestAnimationFrame(()=>{window.scrollTo(0,st.y||0);const r=document.querySelector(".rgdv");if(r)r.scrollTop=st.ry||0})};if(p&&p.then)p.then(go,go);else setTimeout(go,300)}catch(e){}}
  setInterval(sv,700);addEventListener("pagehide",sv);addEventListener("beforeunload",sv)})();
+
+/* プレイヤー画面(gx)の勝利条件等: 陣営色で色分け */
+;(()=>{const FC={w:"#fa1e4e",v:"#2fd27a",f:"#e8e4f0",s:"#b56cff",t:"#ffb020",x:"#2ab8ff",ex:"#ff7ad9"};
+ const kw=[["人狼陣営",FC.w],["村人陣営",FC.v],["サタン陣営",FC.s],["生存勝利",FC.t],["第三陣営",FC.t],["勝抜け",FC.x],["追加勝利",FC.ex],["無所属",FC.f]];
+ const colOf=t=>{t=String(t||"").trim();for(const[k,c]of kw)if(t.indexOf(k)>=0)return c;const r=t.replace(/\(.*$/,"");if(R[r])return FC[EX.has(r)?"ex":R[r].f]||"";return""};
+ const paint=()=>{try{const root=document.querySelector(".rgdv.pv.gx");if(!root)return;root.querySelectorAll(".pvhl").forEach(box=>{if(box.dataset.fcd)return;box.dataset.fcd=1;
+  let cur="";box.querySelectorAll("h3.sth,h4,ul.hlu,b,.pvpc b").forEach(e=>{if(e.matches("h3.sth,h4")){cur=colOf(e.textContent)||"#fa1e4e";e.classList.add("fch");e.style.setProperty("--hc",cur);return}
+   if(e.matches("b")){const c=colOf(e.textContent);if(c)e.style.color=c;return}
+   if(e.matches("ul.hlu")&&/優先順位/.test((e.previousElementSibling||{}).textContent||"")){e.querySelectorAll("li").forEach(li=>{let h=li.innerHTML;kw.forEach(([k,c])=>{h=h.split(k).join(`<span style="color:${c};font-weight:700">${k}</span>`)});li.innerHTML=h})}})})}catch(e){}};
+ setTimeout(()=>{const r0=render;render=function(){const v=r0.apply(this,arguments);paint();return v};paint()},0)})();
 </script></body></html>
 
 </body></html>
