@@ -1312,7 +1312,7 @@ const RL=`人狼|0||夜、人狼仲間と共に1人を襲撃し咬殺。
 使い魔|9||呪殺対象。事前にサタンと対面。2人指定し一方が死ぬと一方が突然死する呪いをかける。
 死神|9|i1|呪殺対象。夜1人選び対面→村人は死亡、他は翌日まで「アワワ…」以外話せず意思表示不可。
 闇の女王|9|i1|呪殺対象。夜の干渉者、および死亡時に1人を選び仲間にする。夜処理が全て終わってから選ぶ。
-アリス|9||夜、干渉する者を皆殺しにする。
+アリス|9||夜、干渉する者を皆殺しにする。※人形使いの干渉は受ける。
 召喚士|9||「誰が何を配役されたか」を規定数言い当てると生贄にし悪魔が村を全滅(サタン陣営は残る)。外せば自身死亡。
 魔女|9|i1|偶数日の夜、1人を選び相手に役職を自白(発声)するか能力を失う(人間属性)かを選ばせる。非対面。
 墓荒らし|9||生存中、人狼処刑の翌朝「墓が荒らされた」と公報、次の夜ゾンビ人狼で1度襲撃できる。
@@ -1956,7 +1956,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612140037";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612140054";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2394,7 +2394,7 @@ function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti)
   const ac=actorOf(s);if(ac>=0)addI(t,ac,"atk");
   if(ac>=0){const ta=s.z?4:ATK_T[PS()[ac].as||PS()[ac].role],tt=ATK_T[tp.role];if(ta!==undefined&&tt!==undefined&&tt>ta){atkRes(t,"無効(優劣)","襲撃無効(優劣): "+PS()[ac].name+"("+(PS()[ac].as||PS()[ac].role)+")は"+tp.name+"("+tp.role+")を殺せない");return}}
   if(dance.some(x=>x.ts.includes(t)&&!x.ts.some(y=>isWolf(PS()[y])))){atkRes(t,"無効(舞踏会)","襲撃無効(舞踏会): "+tp.name+"は舞踏会に招待されている");return}
-  if(tp.role==="アリス"){atkRes(t,"無効・襲撃者は死亡","アリスが襲撃された: 襲撃者は夜の干渉で死亡する(アリスは死なない)");return}
+  if(tp.role==="アリス"&&!puppet(t)){atkRes(t,"無効・襲撃者は死亡","アリスが襲撃された: 襲撃者は夜の干渉で死亡する(アリスは死なない)");return}
   const dd=dance.find(x=>x.i===t);if(dd){lg("踊り子が襲撃された: 人狼を除く参加者と踊り子が全滅");[dd.i,...dd.ts.filter(x=>!isWolf(PS()[x]))].forEach(x=>kill(x,"咬殺(舞踏会)"));return}
   if(tp.role==="サタン"||(tp.role==="羊飼い"&&S.day%2===1)){invAtk(t,"襲撃無効: "+tp.name);return}
   PS().forEach((h,hi)=>{if(h.alive&&h.role==="ハンターB"&&!h.dis&&h.hbd!==S.day&&nb(hi).includes(t)){h.hbd=S.day;pend("ハンターB("+h.name+"): 隣人("+tp.name+")が人狼に襲撃された: 1人を選び射殺","pick","射殺","","ハンターB");S.pend[S.pend.length-1].hi=hi}});
@@ -2431,7 +2431,7 @@ function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti)
     if((r==="処刑人"||(r==="山賊"&&!isPK()))&&S.day%2===1)return;if(ONCE.has(r)&&p.used)return;
     if(isPK()&&r==="山賊"&&t===i)return;
     addI(t,i,"x");
-    if(tp.role==="アリス"&&r!=="神")return;
+    if(tp.role==="アリス"&&r!=="神"&&!puppet(t))return;
     if(r==="盗賊"||(isPK()&&(r==="山賊"||r==="海賊"))){if(full&&!thDone(p))stl.push({i,t});return}
     if(r!=="神"&&tp.role==="脱獄囚"){lg("回避: "+tp.name+"(脱獄囚)への斬殺は無効");return}if(g.has(t)&&r!=="神"&&tp.role!=="羊飼い")return;
     if(tp.role==="ブリキ男"&&!tp.tn&&!tp.as){lg("ブリキ男が斬殺を受けた: 能力をコピー(初回は死亡しない)");if(ONCE.has(r))p.used=1;return}
@@ -2450,7 +2450,7 @@ function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti)
     if(r==="長老"&&tp.alive){tp.eld=1;kill(i,"老衰");lg("長老の後任: "+tp.name)}
     if(r==="笛吹き男"&&!p.pied.includes(t))p.pied.push(t);
     if(r==="サタン"&&S.reg.st1&&S.day%2===0&&tp.role==="村人"){S.sat.push(t);tp.apo=1;tp.fc="s";lg("魅了: "+tp.name+"が背教者になった(元の役職: "+tp.role+")")}
-    if(r==="人魚"&&!p.used){ts.forEach(x=>{if(INTR.has(PS()[x].role))addI(x,i,"m");if(PS()[x].role==="アリス")return;kill(x,"突死(人魚の声)")});p.used=1}
+    if(r==="人魚"&&!p.used){ts.forEach(x=>{if(INTR.has(PS()[x].role))addI(x,i,"m");if(PS()[x].role==="アリス"&&!puppet(x))return;kill(x,"突死(人魚の声)")});p.used=1}
     if(r==="死神"){if((tp.fc||R[tp.role].f)==="s")lg("死神: "+tp.name+"はサタン陣営のため効果なし");else if(tp.role==="村人")kill(t,"突死(死神)");else{lg("死神: "+tp.name+"は翌日まで「アワワ…」以外話せない");if(sec()){S.ic.push({w:t,m:"死神に見られたので、あなたは翌日「アワワ…」としか話せません。意思表示不可。"});S.ic.push({k:"g",who:t,by:i,q:"死神に見られた人がいます。誰だと思いますか？"})}}}
     if(r==="迷子の兄妹"){const lo0=S.nt.lo!==undefined&&S.nt.lo!==""?+S.nt.lo:i,L0=al(),a0=L0.indexOf(lo0),b0=L0.indexOf(t),n0=L0.length;if(a0>=0&&b0>=0&&n0>0){const f0=(b0-a0+n0)%n0,g0=(a0-b0+n0)%n0;S.lapD=(S.lapD||0)+(f0<=g0?f0:-g0);if(Math.abs(S.lapD)>=n0&&!p.lap){PS().forEach(q=>{if(q.role==="迷子の兄妹")q.lap=1});lg("迷子の兄妹が一周: 追加勝利の権利を獲得")}}}if(r==="迷子の兄妹"&&isWolf(tp))kill(i,"死亡(人狼を選んだ)");
     if(r==="ラッパ吹き"&&!p.used){p.fc=tp.fc||R[tp.role].f;p.jt=t;p.used=1;lg("ラッパ吹き: "+FL[p.fc]+"に加入(ラッパ吹奏)")}
@@ -2471,7 +2471,7 @@ function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti)
 doRound("",true);if(lurk.size)lurk.forEach((xs,t)=>{if(gdSet&&gdSet.has(t)&&PS()[t])xs.forEach(x=>{const q=PS()[x];if(q&&q.alive){lg("脱獄囚("+q.name+")が潜伏先("+PS()[t].name+")の護衛に見つかった");kill(x,"潜伏先の護衛に見つかった")}})});
  A.forEach(i=>{const p=PS()[i];if(!p.alive||blk.has(i)||p.dis||(p.as||p.role)!=="狂戦士")return;const ts=p.lg&&p.lg.d===S.day?p.lg.t:[];if(!ts.length||p.gk===S.day)return;p.gf=(p.gf||0)+1;lg("狂戦士("+p.name+")の護衛失敗: "+p.gf+"回目");if(p.gf>=3)ts.forEach(t=>{if(PS()[t].alive&&PS()[t].role!=="脱獄囚"){lg("狂戦士の護衛失敗が3回以上: 護衛先を斬殺 "+nm(t));kill(t,"斬殺:狂戦士")}})});
  if(trumI!==undefined)doRound("b",false);
- PS().forEach((q,j)=>{if(q.role!=="アリス"||!q.alive)return;const seen=new Set();(intf.get(j)||[]).forEach(e=>{if(seen.has(e.a))return;seen.add(e.a);const a=PS()[e.a];if(a&&a.alive&&e.a!==j){kill(e.a,"死亡(アリスに干渉)","アリス")}})});
+ PS().forEach((q,j)=>{if(q.role!=="アリス"||!q.alive)return;if(puppet(j)){if((intf.get(j)||[]).length)lg("アリス("+q.name+")は人形使いに操られていたため、干渉者は死なない");return}const seen=new Set();(intf.get(j)||[]).forEach(e=>{if(seen.has(e.a))return;seen.add(e.a);const a=PS()[e.a];if(a&&a.alive&&e.a!==j){kill(e.a,"死亡(アリスに干渉)","アリス")}})});
  PS().forEach((q,j)=>{if((q.role!=="神"&&q.role!=="闇の女王")||!q.alive||q.dis)return;const gd=q.role==="神",seen=new Set();(intf.get(j)||[]).forEach(e=>{if(seen.has(e.a))return;seen.add(e.a);const a=PS()[e.a];if(!a||!a.alive||e.a===j)return;if(gd){a.gd=1;kill(e.a,"突死(天に導かれた)","神");lg("神("+q.name+")が"+a.name+"を天に導いた: 神陣営に加わる")}else if(!a.lil){a.lil=1;a.fc=R["闇の女王"].f;lg("闇の女王("+q.name+")が"+a.name+"を仲間にした")}})});
  PS().forEach((q,j)=>{if(q.role!=="青ひげ"||!q.alive||q.dis)return;const seen=new Set();(intf.get(j)||[]).forEach(e=>{if(seen.has(e.a))return;seen.add(e.a);const a=PS()[e.a];if(a&&a.alive&&e.a!==j&&a.role!=="青ひげ"){a.alive=false;a.cfBy=j;a.cfd=S.day;a.death=pl()+" 行方不明";a.dd=S.day;a.dph=S.phase;S.nd.push({n:a.name,c:"行方不明"});lg("青ひげ("+q.name+")が"+a.name+"を監禁: 行方不明")}})});
  if(S.reg.apDie&&S.reg.apDay&&S.day===S.reg.apDay)PS().forEach(w=>{if(w.role==="老婆"&&w.ap&&w.ap.length){w.ap.forEach(h=>{const q=PS()[h];if(q&&q.alive&&!q.ap2&&!isWolf(q)){lg("林檎の効力切れ: 咬まれなかった保有者 "+q.name+" が死亡");kill(h,"突死","林檎")}});w.ap=[]}});
@@ -2519,7 +2519,7 @@ const M=(x,s)=>PS()[x].human?"○":(s.has(PS()[x].role)?"●":"○");
 const unkn=x=>PS().some(q=>q.alive&&q.role==="しもべ小人"&&q.unk===x);
 const puppetOn=p=>{const idx=PS().indexOf(p);return PS().some((q,j)=>q.alive&&q.role==="人形使い"&&!q.dis&&S.nt[j+"_0"]!==undefined&&S.nt[j+"_0"]!==""&&+S.nt[j+"_0"]===idx)};
 const phOn=()=>PS().some(q=>q.alive&&q.role==="哲学者"),phW=()=>S.phw||(S.phw=Math.random()<.5?"馬":"鹿"),phMap=()=>{const w=phW(),b=w==="馬"?"鹿":"馬";return w+"＝白　"+b+"＝黒"},phA=v=>{if(!phOn()||(v!=="○"&&v!=="●"))return v;const w=phW(),b=w==="馬"?"鹿":"馬",a=v==="○"?w:b;return sec()?a:a+"("+v+")"};
-function fres(p,x){if(unkn(x))return"不明";let v=M(x,M1);if(puppetOn(p))v=v==="●"?"○":"●";return v}
+function fres(p,x){if(unkn(x))return"不明";let v=PS()[x].role==="アリス"&&puppetOn(PS()[x])?"●":M(x,M1);if(puppetOn(p))v=v==="●"?"○":"●";return v}
 const sr=(p,n)=>{let x=(S.day*7919+PS().indexOf(p)*104729+n*1299709+13)%2147483647;x=(x*48271)%2147483647;x=(x*48271)%2147483647;return x/2147483647};
 const RNDROLES=Object.keys(R).filter(k=>k!=="林檎覚醒"),CAUSES=["咬殺","斬殺","射殺","突死","自死"];
 const garbleAuto=(r,f,p)=>{if(!f)return f;if(r==="シスター")return f.includes("ではありません")?"両隣は同陣営です":"両隣は同陣営ではありません";if(r==="寿狼")return f.endsWith("あり")?f.replace(/あり$/,"なし"):f.replace(/なし$/,"あり");if(r==="長老")return f.replace(/(\d+)組/,(m,n)=>((+n+1+Math.floor(sr(p,3)*2))%4)+"組");return f};
