@@ -1567,7 +1567,7 @@ async function acDo(fn){try{window._acm=await fn()||""}catch(e){window._acm=Stri
 const myName=()=>{try{return localStorage.getItem("gm-myname")||""}catch(e){return""}},myNameS=v=>{try{v=String(v||"").trim().slice(0,12);if(v)localStorage.setItem("gm-myname",v);else localStorage.removeItem("gm-myname")}catch(e){}};
 const vKey=n=>"gm:"+String(n||"").trim();
 const flowGet=()=>aiLS("gm-flow"),flowFix=()=>{try{return localStorage.getItem("gm-flowfix")==="1"}catch(e){return false}};
-const flowTxt=f=>f?[f.fm==="host"?"ホストプレイヤー":"ゲームマスター",f.onl?"オンライン人狼":"",f.onl?"":(f.fj==="self"?"各自で登録":"事前に登録"),f.onl?"":(f.fd==="app"?"アプリで配る":"カードを配る")].filter(Boolean).join(" → "):"まだありません";
+const flowTxt=f=>f?[f.fm==="host"?"ホストプレイヤー":"ゲームマスター",f.onl?"オンライン人狼":"",f.onl?"":(f.fj==="self"?"各自で登録":"事前に登録"),f.onl?"":(f.fd==="app"?"アプリで配役":"カードを配る")].filter(Boolean).join(" → "):"まだありません";
 /* ===== 各自で登録(GM担当の受付) ===== */
 const sRegOn=()=>{try{return localStorage.getItem("gm-sreg")==="1"&&!oOn()}catch(e){return false}},sRoom=()=>aiLS("gm-sroom"),sRoomS=o=>aiLS("gm-sroom",o);
 async function sOpen(){if(window._sbz||sRoom()||!myName()||window._sfail===myName())return;window._sbz=1;try{const nm=myName(),j=await oApi("/o/new",{pw:vKey(nm),nm});sRoomS({code:j.code,hs:j.hs,nm,st:"open"});window._smsg=""}catch(e){const m=String(e.message||e);if(/使われて/.test(m)){window._sfail=myName();window._smsg="同じ名前の村がすでにあります。名前を変えてください。"}else window._smsg=m}window._sbz=0;render()}
