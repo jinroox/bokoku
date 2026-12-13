@@ -44,6 +44,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN act TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN nm TEXT").run(); } catch (e) {}
     _dbOk = 1;
   }
   return env.DB;
@@ -76,8 +77,13 @@ async function online(p, b, env, J) {
     const pwh = await sha2("room:" + pw);
     if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
     const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t) VALUES(?,?,?,'open',NULL,0,?)").bind(code, pwh, await sha2("host:" + hs), Date.now()).run();
+    const nm = String(b.nm || "").trim().slice(0, 12) || null;
+    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t,nm) VALUES(?,?,?,'open',NULL,0,?,?)").bind(code, pwh, await sha2("host:" + hs), Date.now(), nm).run();
     return J({ code, hs });
+  }
+  if (p === "/o/list") {
+    const r = await db.prepare("SELECT o.nm AS nm, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE o.st='open' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
+    return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n })) });
   }
   if (p === "/o/pjoin") {
     const pw = String(b.pw || "").trim(), pid = String(b.pid || ""), name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
