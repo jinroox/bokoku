@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) ヘルプ「レギュレーション」: 拡大時は枠を等倍にし文字だけ縦1.5(.zy等)で、はみ出し・縦ずれ解消。遺言/投票の秒数は＋－を廃止し、秒をタップすると選択肢ポップアップ(hspH/hsp/hspv)
 - 2026-12-14 (Claude) ヘルプ吹き出し(.rgov.hlgm .rgw)を右へ広げ(right:70px, 左端12px)、▷をGMの顔の高さ(top:34px)に
 - 2026-12-14 (Claude) レギュ見出し: チップ群(.rgsb .sbh>.rr2.rcs)を右側の列にまとめ、詳細ボタンが人数の下へ回り込まないように
 - 2026-12-14 (Claude) ヘルプ行(.hlb .hlr)を省スペース化: 項目名・値・選択肢を13pxに統一、項目名幅固定、ボタン余白縮小、360px幅でも原則1行
