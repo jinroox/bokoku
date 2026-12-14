@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-15 (Claude) 勝敗が決した(S.ok)ら議論タイマー・投票タイマーを必ず停止(tmHalt。chk後と250ms tickで実施。続行(S.cont)時は除く)
 - 2026-12-15 (Claude) 確認式ではdlm(配役確認の方法)を常に1扱いに。以前の「まず配役確認のみ(2)」設定が残っていると、確認式で吸血鬼の眷属案内・確認や海賊の仲間選びが出ず、配役も崩れていた。海賊の案内だけ表示にも見出し付きの文言(data-simp)を追加
 - 2026-12-15 (Claude) 配役確認リセット: 配役方法(dfm)・レギュ確認済(rgdAck)・askGm系・dlmは現状維持で復元し、リセット後も配役確認画面のまま。確認式中は盤面のヒント(「◯◯の指定を入力してください」等)を出さない(案内はフキダシに一本化)
 - 2026-12-15 (Claude) 配役確認のリセット(rclr): 配役確定(assign,draw)時のSを丸ごとS.dsnapに保存し、リセットで復元(archive/hist/fwd/cfg/presets/delbは現状維持)。欠け指定でpoolが減ったまま戻らない等、途中イベントの残りによる進行不能を解消。dsnap無しの古い状態は従来処理
