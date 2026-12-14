@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) 参加者向け役職一覧: 絵(.pvrc>.pvri)も左へ20px(文字枠の位置は前回のまま)
 - 2026-12-14 (Claude) 参加者向け役職一覧: 文字枠(.pvrc>.pvrb)を左へ20px広げる(絵は固定)
 - 2026-12-14 (Claude) 拡大で崩れる所は拡大しない: 参加者向け画面(_vw)・タイトルではhtml.zmを外す、ヘルプ吹き出しは全ページ等倍(レギュレーション頁のみ文字1.5)、参加者一覧の一括ボタン(.rbulk)も等倍
 - 2026-12-14 (Claude) ヘルプ「レギュレーション」拡大時: 文字を縦横とも1.5倍(19.5px)。行が収まらなければhlFit()で行ごとscaleX縮小、50%未満になるなら折り返し(.hlw)
