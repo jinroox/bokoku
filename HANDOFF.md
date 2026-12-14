@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-15 (Claude) 配役確認のリセット(rclr): 配役確定(assign,draw)時のSを丸ごとS.dsnapに保存し、リセットで復元(archive/hist/fwd/cfg/presets/delbは現状維持)。欠け指定でpoolが減ったまま戻らない等、途中イベントの残りによる進行不能を解消。dsnap無しの古い状態は従来処理
 - 2026-12-15 (Claude) 欠け指定を「▽」+[欠けている]ボタンに変更(dgSimpでも残す)
 - 2026-12-15 (Claude) 確認式の「◯◯が欠けていればタップ」木の看板(lackBoard)を廃止し、案内の白フキダシ内に「▶ 欠けていればタップ」(data-act=lack)として統合
 - 2026-12-15 (Claude) 役職説明フキダシの＋－: 説明文の下に置くとアイコンの高さとほぼ同じ(フラット)になる場合もアイコンの下へ。はみ出す分はフキダシを下に広げる
