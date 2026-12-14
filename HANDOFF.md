@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) レギュ説明の「処理について」から同数票の扱い・同数の決闘を削除(レギュ設定と重複。全ルール表示(_hall)には残す)
 - 2026-12-14 (Claude) 見出し「昼を動かす決闘」→「決闘」
 - 2026-12-14 (Claude) 役職一覧の絵の位置・サイズ追加調整(長老ほか19役。PVAD末尾に追記)
 - 2026-12-14 (Claude) 役職一覧: 使い魔の絵を左へ5px
