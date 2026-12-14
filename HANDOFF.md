@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) レギュ画面(拡大時): アイコン幅計算Wdを拡大後の実幅基準に、高さを--iw×73/52にして縦長につぶれないように
 - 2026-12-14 (Claude) ヘルプ吹き出しの右端をGMの体の半分まで(right:24px、拡大時30px)
 - 2026-12-14 (Claude) ヘルプ吹き出し: 左端26px固定・右端をGM手前まで広げ、幅を固定(縮まない)。拡大時はright:76px
 - 2026-12-14 (Claude) ヘルプ「レギュレーション」: 拡大時は枠を等倍にし文字だけ縦1.5(.zy等)で、はみ出し・縦ずれ解消。遺言/投票の秒数は＋－を廃止し、秒をタップすると選択肢ポップアップ(hspH/hsp/hspv)
