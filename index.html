@@ -1968,7 +1968,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612150617";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612150631";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -3075,7 +3075,8 @@ function rcRelabel(h){const E=s=>String(s).replace(/"/g,"&quot;"),mk=(k,cur,opts
  let m=/data-act="rc" data-k="([^"]+)"/.exec(h);if(m){const k=m[1],B={pp:"事前人形",kr:"事前鴉",hl:"ラス射ち",st1:"サタン魅了",nai:"人狼内通",lw:"処刑遺言"}[k];if(B){const on=/class="sec rb ok"/.test(h)?1:0;return mk(k,on,[[1,"あり"],[0,"なし"]],B+(on?"あり":"なし"),on)}return h}
  m=/data-gk="([^"]+)" data-gc="([^"]*)"/.exec(h);if(m){const k=m[1],c=m[2];if(k==="chain")return mk(k,c,[[0,"連ガなし"],[1,"連ガあり"],[2,"連ガ1回"]],{0:"連ガなし",1:"連ガあり",2:"連ガ1回"}[c]||"連ガ",+c>0);if(k==="fort"&&c==="none")return h.replace(/>[^<]*<\/button>$/,">事前情報なし</button>");if(k==="poss"&&c==="0")return h.replace(/>[^<]*<\/button>$/,">サタン化なし</button>")}return h}
 function rlcFit(){document.querySelectorAll(".rlc").forEach(c=>{const i=c.firstElementChild;if(!i)return;i.style.transform="";i.style.width="";c.classList.remove("rlw");let W=c.clientWidth,N=i.scrollWidth;if(N>W+1&&W/N<.45){c.classList.add("rlw");W=c.clientWidth;N=i.scrollWidth}if(N>W+1&&W>0){const k=Math.max(.45,W/N);i.style.transform="scaleX("+k.toFixed(3)+")";i.style.width=(100/k).toFixed(2)+"%"}})}
-setInterval(()=>{if(document.querySelector(".rlc"))rlcFit()},700);
+setInterval(()=>{if(document.querySelector(".rlc"))rlcFit();if(document.querySelector(".dsi>.rpmi"))rpmFit()},700);
+function rpmFit(){document.querySelectorAll(".dsi>.rpmi").forEach(b=>{const d=b.parentElement,ic=d.firstElementChild,tx=b.nextElementSibling;if(!ic||!tx||ic===b)return;b.style.top="";b.style.left="";tx.style.paddingBottom="";const ib=ic.offsetTop+ic.offsetHeight,tb=tx.offsetTop+tx.offsetHeight,bh=b.offsetHeight;if(tb>=ib+bh+2){b.style.top=(ib+2)+"px"}else{b.style.top=(tb+2)+"px";b.style.left=tx.offsetLeft+"px";tx.style.paddingBottom=(bh+4)+"px"}})}
 function regChips(){const h=n=>(S.sel[n]||0)>0,g=S.reg,o=[],
  r=(k,v,l,cur,x)=>`<button class="sec rb ${cur===v?"ok":""}" data-act="reg" data-k="${k}" data-v="${v}" ${x?`data-n="${x}"`:""}>${l}</button>`,
  t=(k,l,on)=>`<button class="sec rb${on?" ok":""}" data-act="rc" data-k="${k}">${l}</button>`,
@@ -3453,7 +3454,7 @@ function render(){try{navSync()}catch(e){}
  try{document.querySelectorAll(".sv").forEach(v=>{const c=v.querySelector(".svc");if(c&&c.style.transform==="translateX(-50%)"){const h=c.offsetTop+c.offsetHeight+12;if(h>v.offsetHeight)v.style.height=h+"px"}})}catch(e){}
  try{const t2=document.getElementById("trum2");if(t2){if(!window._trS){window._trS=1;try{SND.trum?snd("trum"):synTrum()}catch(e){}setTimeout(()=>t2.scrollIntoView({behavior:"smooth",block:"start"}),50)}}else window._trS=0}catch(e){}
  try{if(rgdPre()&&!document.querySelector(".rgdv"))render0()}catch(e){}
- try{mkFit()}catch(e){}try{fsFit()}catch(e){}try{hlFit()}catch(e){}try{rlcFit()}catch(e){}
+ try{mkFit()}catch(e){}try{fsFit()}catch(e){}try{hlFit()}catch(e){}try{rlcFit()}catch(e){}try{rpmFit()}catch(e){}
  try{syncTip()}catch(e){}
  try{arwDraw()}catch(e){}
  try{rgdFit()}catch(e){}
