@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) .rgdbのチェック色を文字色(#f1e3c0)に固定(ボタン色に同化していた)
 - 2026-12-14 (Claude) .rgdbの仕切り線を削除
 - 2026-12-14 (Claude) レギュ確認画面: 「配役確認に進む」と「レギュを公開」チェックを1つの木ボタン(.rgdb)に統合。木のボタンは半透明にしないこと(ユーザー指示)
 - 2026-12-14 (Claude) 決選投票: 同数が3人以上なら当事者も投票可(exv空)。3人村で全員1票でも再投票できるように
