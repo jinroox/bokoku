@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) ヘルプ「レギュレーション」拡大時: 文字を縦横とも1.5倍(19.5px)。行が収まらなければhlFit()で行ごとscaleX縮小、50%未満になるなら折り返し(.hlw)
 - 2026-12-14 (Claude) レギュ画面(拡大時): アイコン幅計算Wdを拡大後の実幅基準に、高さを--iw×73/52にして縦長につぶれないように
 - 2026-12-14 (Claude) ヘルプ吹き出しの右端をGMの体の半分まで(right:24px、拡大時30px)
 - 2026-12-14 (Claude) ヘルプ吹き出し: 左端26px固定・右端をGM手前まで広げ、幅を固定(縮まない)。拡大時はright:76px
