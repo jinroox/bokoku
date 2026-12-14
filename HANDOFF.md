@@ -195,6 +195,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-14 (Claude) 各設定: カテゴリボタン(村建て/ゲーム/機能/BGM/効果音)を別紙にせず、各設定の紙の先頭に入れた(1行、拡大時は文字縦のみ1.5)
 - 2026-12-14 (Claude) 再描画で画面が動かないよう、#app内スクロール位置を保持(scKeep/scBack、同じ画面のときだけ)。ブラウザ更新でもsessionStorage gm-scrから窓・内部スクロールを復元
 - 2026-12-14 (Claude) .rgdbのチェック色を文字色(#f1e3c0)に固定(ボタン色に同化していた)
 - 2026-12-14 (Claude) .rgdbの仕切り線を削除
