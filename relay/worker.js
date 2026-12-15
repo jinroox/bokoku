@@ -38,7 +38,8 @@ async function DB(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, gm TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS mem(code TEXT, pid TEXT, name TEXT, pk TEXT, card TEXT, t INTEGER, PRIMARY KEY(code,pid))"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS fails(id TEXT PRIMARY KEY, n INTEGER, t INTEGER)"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)")]);
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")]);
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
@@ -71,7 +72,9 @@ async function online(p, b, env, J) {
   }
   // ---- オンライン村(パスワード方式・ログイン不要) ----
   const NOW = Date.now(), OLD = NOW - 30 * 60e3, END = "この村は終了しました（30分間つながっていませんでした）";
+  if (p === "/o/cfg") { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); return J({ gmreq: r && r.v === "1" ? 1 : 0 }); }
   if (p === "/o/new") {
+    { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
     const pw = String(b.pw || "").trim();
     if (pw.length < 4 || pw.length > 60) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
     await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<?)").bind(OLD).run();
@@ -200,6 +203,7 @@ async function online(p, b, env, J) {
   if (p.startsWith("/o/adm/")) {
     if (!u.adm) return J({ error: { message: "権限がありません" } }, 403);
     if (p === "/o/adm/list") { const r = await db.prepare("SELECT id,t FROM gms ORDER BY t DESC").all(); return J({ items: r.results || [] }); }
+    if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
     if (!/^[a-z0-9_-]{3,20}$/.test(id) || id === "admin" || id === ADMIN_ID) return J({ error: { message: "IDは半角英数字3〜20文字です" } }, 400);
     if (p === "/o/adm/add") {
