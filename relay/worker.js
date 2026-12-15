@@ -46,6 +46,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN nm TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN kd TEXT").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN lk INTEGER").run(); } catch (e) {}
     _dbOk = 1;
   }
   return env.DB;
@@ -72,19 +73,20 @@ async function online(p, b, env, J) {
   const NOW = Date.now(), OLD = NOW - 30 * 60e3, END = "この村は終了しました（30分間つながっていませんでした）";
   if (p === "/o/new") {
     const pw = String(b.pw || "").trim();
-    if (pw.length < 4 || pw.length > 20) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
+    if (pw.length < 4 || pw.length > 60) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
     await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<?)").bind(OLD).run();
     await db.prepare("DELETE FROM orooms WHERE t<?").bind(OLD).run();
     const pwh = await sha2("room:" + pw);
     if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
     const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    const nm = String(b.nm || "").trim().slice(0, 12) || null, kd = ["v", "s", "o"].includes(b.kd) ? b.kd : "o";
-    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t,nm,kd) VALUES(?,?,?,'open',NULL,0,?,?,?)").bind(code, pwh, await sha2("host:" + hs), Date.now(), nm, kd).run();
+    const nm = String(b.nm || "").trim().slice(0, 12) || null, kd = ["v", "s", "o"].includes(b.kd) ? b.kd : "o", lk = b.lk ? 1 : 0;
+    if (nm && await db.prepare("SELECT code FROM orooms WHERE nm=? AND st<>'closed' AND t>?").bind(nm, OLD).first()) return J({ error: { message: "この名前は他の村で使われています。別の名前にしてください" } }, 409);
+    await db.prepare("INSERT INTO orooms(code,pwh,hsh,st,pub,rev,t,nm,kd,lk) VALUES(?,?,?,'open',NULL,0,?,?,?,?)").bind(code, pwh, await sha2("host:" + hs), Date.now(), nm, kd, lk).run();
     return J({ code, hs });
   }
   if (p === "/o/list") {
-    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
-    return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n, st: x.st, kd: x.kd, pb: x.pb ? 1 : 0 })) });
+    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COALESCE(o.lk,0) AS lk, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
+    return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n, st: x.st, kd: x.kd, pb: x.pb ? 1 : 0, lk: x.lk ? 1 : 0 })) });
   }
   // 見るだけ(名前不要): ホスト名の村で公開中のレギュ・ログを返す
   if (p === "/o/view") {
