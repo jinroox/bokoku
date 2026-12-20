@@ -2083,7 +2083,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612200941";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612202304";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2760,7 +2760,7 @@ function nightPanel(A,P){if(isPK())A=[...A.filter(i=>PS()[i].role!=="盗賊"),..
    const elig=a&&(a[0]==="g"||a[0]==="x"||isFort(p));
    if(okRole(p,r)&&elig&&!sleep&&!(["処刑人","山賊"].includes(r)&&!(r==="山賊"&&isPK())&&S.day%2===1)&&!(ONCE.has(r)&&p.used)){const nn=+a.slice(1)||0,verb=a[0]==="g"?"護衛":a[0]==="x"?xvb(r):"占い";for(let k=0;k<nn;k++){if(fugOn()&&KNS.has(r)&&a[0]==="g"){add(rk,fugBtn(tl(p,r+"の護衛"+(nn>1?(k+1):""))));if(k===nn-1)add(rk,`<small class="warn">${esc(r)}: ※逃亡者追跡中</small>`);continue}push(P+i+"_"+k,tl(p,(r==="天使と悪魔"?"天使":isPK()&&r==="海賊"?"海賊一味":r)+"の"+verb+(nn>1?(k+1):"")))}}
    if(p.fa)push(P+i+"_f","占い(占能力)",2);
-   if((p.kn||(r==="従士"&&typeof p.sq==="number"&&p.sq>=0))&&!(a&&a[0]==="g")){if(fugOn()){add(3,fugBtn("護衛(騎士)"));add(3,`<small class="warn">${esc(r)}: ※逃亡者追跡中</small>`)}else push(P+i+"_k",r==="従士"?"騎士(従士)の護衛":"護衛(騎士)",r==="従士"?-1:3)}
+   if((p.kn||(r==="従士"&&typeof p.sq==="number"&&p.sq>=0))&&!(a&&a[0]==="g")){if(fugOn()){add(3,fugBtn("護衛(騎士)"));add(3,`<small class="warn">${esc(r)}: ※逃亡者追跡中</small>`)}else push(P+i+"_k",r==="従士"?"騎士(従士)の護衛":"護衛(騎士)",r==="従士"?3.5:3)}
    return}
   if(okRole(p,r)){
    let nn=a&&"gxiw".includes(a[0])?+a.slice(1)||0:0,note="",f="",say=0;
@@ -2794,7 +2794,7 @@ function nightPanel(A,P){if(isPK())A=[...A.filter(i=>PS()[i].role!=="盗賊"),..
   }
   if(!p.dis&&!p.ret){
    if(p.fa){const key=i+"_f";push(key,"占い(占能力)",2);const v=S.nt[key];if(v!==undefined&&v!==""&&!hideInf(P))add(2,`<small class="ok">${esc(p.name)} → ${esc(fortInfo(p,[+v]))}</small>`)}
-   if((p.kn||(r==="従士"&&typeof p.sq==="number"&&p.sq>=0))&&!(a&&a[0]==="g")){if(fugOn()){add(3,fugBtn("護衛(騎士)"));add(3,`<small class="warn">${esc(r)}: ※逃亡者追跡中</small>`)}else push(i+"_k",r==="従士"?"従士の指定":"護衛(騎士)",r==="従士"?-1:3)}
+   if((p.kn||(r==="従士"&&typeof p.sq==="number"&&p.sq>=0))&&!(a&&a[0]==="g")){if(fugOn()){add(3,fugBtn("護衛(騎士)"));add(3,`<small class="warn">${esc(r)}: ※逃亡者追跡中</small>`)}else push(i+"_k",r==="従士"?"従士の指定":"護衛(騎士)",r==="従士"?3.5:3)}
    if(p.eld&&p.role!=="長老")push(i+"_e","2代目長老の後任",2);if(p.vm!=null&&p.alive&&!p.dis)push(i+"_v","吸血",3.5);
    if(p.rcl===S.day)add(0,`<small class="ok">${esc(p.name)}: 本来の役職「${esc(p.role)}」を思い出した</small>`)}
  });
