@@ -1464,7 +1464,7 @@ async function pbUnzip(k,t){const u=pbUn36(t);if(k==="p")return new TextDecoder(
 function pbLink(){if(/\.github\.io$/.test(location.hostname)&&location.protocol==="https:")return location.origin+location.pathname.replace(/index\.html$/,"");try{const u=(localStorage.getItem("gm-url")||"").trim().split("#")[0];if(/^https:\/\/[^\s]+$/.test(u))return u}catch(e){}return "https://jinroox.github.io/bokoku/"}
 const pbEnd=()=>!!(S.fin||S.over);
 function curPn(){try{const js=o=>JSON.stringify(Object.keys(o||{}).filter(k=>o[k]>0).sort().map(k=>[k,o[k]])),c=js(S.sel),k=(S.presets||[]).findIndex(q=>js(q.sel)===c);return k<0?"":String(plab(k)||"")}catch(e){return""}}
-function pbSnap(end,cut){const sel={};Object.keys(S.sel||{}).forEach(k=>{if(S.sel[k]>0)sel[k]=S.sel[k]});const o={v:1,sel,reg:S.reg};{const pn=curPn();if(pn)o.pn=pn}{const t=aiGTok();if(t)o.ai=t}{const st=S.phase&&S.phase!=="setup"&&PS().length?PS().map(p=>p.name):[];if(st.length>=2){o.st=st;o.fe=S.felt||"g"}}if(end){let h="";try{h=resHead(curRes())}catch(x){}let lg=(S.log||[]).slice(cut||0);o.e={h,pl:PS().map(p=>[p.name,p.role]),lg};if(cut)o.e.c=1}return JSON.stringify(o)}
+function pbSnap(end,cut){const sel={};Object.keys(S.sel||{}).forEach(k=>{if(S.sel[k]>0)sel[k]=S.sel[k]});const o={v:1,sel,reg:S.reg,rov:S.ov||{}};{const pn=curPn();if(pn)o.pn=pn}{const t=aiGTok();if(t)o.ai=t}{const st=S.phase&&S.phase!=="setup"&&PS().length?PS().map(p=>p.name):[];if(st.length>=2){o.st=st;o.fe=S.felt||"g"}}if(end){let h="";try{h=resHead(curRes())}catch(x){}let lg=(S.log||[]).slice(cut||0);o.e={h,pl:PS().map(p=>[p.name,p.role]),lg};if(cut)o.e.c=1}return JSON.stringify(o)}
 function pbPresets(){const d=JSON.stringify(base().reg);return (S.presets||[]).map(q=>{const o={n:q.n,sel:q.sel};if(q.name)o.name=q.name;if(q.reg&&JSON.stringify(q.reg)!==d)o.reg=q.reg;return o})}
 async function pbBuild(){const L=pbLink(),end=pbEnd();window._pbq={busy:1,end};if(!L){window._pbq={err:"link",end};return}
  if(S.pbk==="fixed"){try{const z=await pbZip(JSON.stringify(pbPresets())),url=L+"#regu-"+z,q=qrcode(0,"L");q.addData(url);q.make();window._pbq={svg:q.createSvgTag({cellSize:4,margin:2,scalable:true}),fixed:1,np:(S.presets||[]).length}}catch(e){window._pbq={err:"bigfix"}}return}
@@ -1680,28 +1680,37 @@ const PRE_HLP=[["rr","レギュレーション"],["roles","役職一覧"],["rule
 const preHi=k=>({rr:"r",roles:"r",rules:"win",ord:"ord",glossary:"jdg"}[k]||k);
 function pvHelpMenu(act){return `<div class="pvc pvai" style="margin-top:12px"><p class="mut" style="margin:0 0 8px">見たい項目を選んでください。</p><div class="pvl" style="margin-top:0">${PRE_HLP.map(([k,t])=>`<button class="pvr" ${act==="vwpg"&&k==="rr"?'data-act="hlrr"':`data-act="${act}" data-v="${k}"`}>${pvIc(preHi(k))}<span class="pvrt">${esc(t)}</span>${pvIc("go").replace('class="pvi"','class="pvi pvgo"')}</button>`).join("")}</div></div>`}
 function preRoleHtml(d){
- const bk={sel:S.sel,reg:S.reg,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
+ const bk={sel:S.sel,reg:S.reg,ov:S.ov,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
  try{
   const g=d.g||{},al=Array.isArray(g.al)?g.al:null;
-  S.sel=d.sel||{};S.reg=d.reg||{};
+  S.sel=d.sel||{};S.reg=d.reg||{};S.ov=d.rov||{};
   S.players=(Array.isArray(d.st)?d.st:[]).map((n,i)=>({name:n,alive:!al||al[i]!==0,death:"",role:"村人"}));
   S.day=+g.d||1;S.phase="day";S.rgd=1;
   const tp=document.createElement("div");tp.innerHTML=rgdHtml()||"";const pc=tp.querySelector(".pcw");if(!pc)return "";
   pc.querySelectorAll(".act").forEach(e=>e.remove());pc.querySelectorAll("[data-act]").forEach(e=>e.removeAttribute("data-act"));
-  const FF="'Shippori Mincho','Zen Old Mincho','Shippori Mincho B1',serif";
-  const pp0=pc.querySelector(".pop");if(pp0)pp0.setAttribute("style","background-image:var(--im13)!important;background-color:transparent!important;background-size:auto!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;outline:none!important;border:0!important;font-family:"+FF+"!important;color:rgb(43,29,15)!important");
-  return `<main class="rgm" style="font-family:${FF};position:relative;inset:auto;padding:58px 16px 40px"><button class="sec" data-act="prehlbk" style="position:absolute;left:16px;top:10px;z-index:5">◁ヘルプ</button><div class="rgdv" style="font-family:${FF};position:relative;inset:auto;width:auto;height:auto;min-height:0;padding:0">${pc.outerHTML}</div></main>`;
- }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
+  return `<main class="rgm"><div class="rgdv">${pc.outerHTML}<div class="act"><button class="sec" data-act="prehlbk">閉じる</button></div></div></main>`;
+ }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.ov=bk.ov;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
 }
+function pvHlpSync(){
+ const P=window._pre,sub=(P&&P.sub)||"",d=(P&&P.d)||null;
+ const started=!!(d&&d.g&&d.g.ph&&d.g.ph!=="setup");
+ const on=!!(P&&window._vw&&window._vw.mode==="pre"&&started&&(sub==="help"||sub.indexOf("hl:")===0||sub==="rr"));
+ let el=document.getElementById("pvhlp");
+ if(!on){if(el)el.remove();return}
+ const html=sub==="hl:role"?preRoleHtml(d):preBubble(sub,d);
+ if(!el){el=document.createElement("div");el.id="pvhlp";document.body.appendChild(el)}
+ if(el.__h!==html){el.innerHTML=html;el.__h=html}
+}
+{const _rS=render;render=function(){const o=_rS.apply(this,arguments);try{pvHlpSync()}catch(e){}return o}}
 function preGmHelp(k,d){
- const bk={sel:S.sel,reg:S.reg,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
+ const bk={sel:S.sel,reg:S.reg,ov:S.ov,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
  try{
   const g=d.g||{},al=Array.isArray(g.al)?g.al:null;
-  S.sel=d.sel||{};S.reg=d.reg||{};
+  S.sel=d.sel||{};S.reg=d.reg||{};S.ov=d.rov||{};
   S.players=(Array.isArray(d.st)?d.st:[]).map((n,i)=>({name:n,alive:!al||al[i]!==0,death:(Array.isArray(g.dth)&&g.dth[i])||"",role:"村人"}));
   S.day=+g.d||1;S.phase=g.ph==="night"?"night":"day";
-  return gloLink(hlpBody0(k)).replace(/ data-act="[^"]*"/g,"");
- }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
+  return hlpBody0(k).replace(/ data-act="[^"]*"/g,"");
+ }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.ov=bk.ov;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
 }
 function preHelpBody(k){
  if(["set","win","ord","jdg","hist"].indexOf(k)>=0){const dd=(window._pre&&window._pre.d)||window._net||{};const b=preGmHelp(k,dd);return b?`<div class="pvc pvhl">${b}</div>`:'<p class="mut">この村では該当する内容がありません。</p>'}
@@ -1766,8 +1775,7 @@ function preScr(){
    const names=Array.isArray(d.st)?d.st:(Array.isArray(d.seat)?d.seat:[]);
    const al=Array.isArray(g.al)?g.al:null;
    const tabs=`<div class="ptabs" style="margin:0 0 12px"><button class="sec${window._net?" ok":""}" data-act="onlrg">レギュ</button><button class="sec" data-act="onlhp">ヘルプ</button>${d.e?'<button class="sec" data-act="prelog">ログ</button>':""}<button class="sec" data-act="pleave">退室</button></div>`;
-   if(sub==="hl:role")return pvHead(nm+"の村","prex","トップ")+preRoleHtml(d);
- return pvHead(nm+"の村","prex","トップ")+preGmBoard(d,g,ph,names,al)+preBubble(sub,d);
+   return pvHead(nm+"の村","prex","トップ")+preGmBoard(d,g,ph,names,al);
  }
  const stl=P.st==="locked"?"参加を締め切りました":"参加者受付中";
  const names=Array.isArray(d.w)?d.w:[];
@@ -3603,7 +3611,7 @@ const pubVt=()=>S.vt&&S.vt.v?{v:S.vt.v,exv:S.vt.exv||[]}:null;
 async function rPub(end,force,msg,silent){if(!force&&!+cfg("rpub")&&!hpOn())return;let h=oHost()||sRoom();if(!h){if(!myName()){if(!silent)toast2("レギュを公開するには、参加者の画面でホストの名前を入れてください");return}await sOpen();h=sRoom();if(!h){if(!silent)toast2(window._smsg||"公開できませんでした");return}}
  const L=(S.log||[]).length;for(let cut=0;;cut+=Math.max(2,Math.ceil(L/10))){const pub=JSON.parse(pbSnap(!!end,cut));if(PS().length&&S.phase&&S.phase!=="setup")pub.seat=PS().map(p=>p.name);if(S.phase&&S.phase!=="setup"){pub.g={ph:S.phase,d:S.day,al:PS().map(p=>p.alive?1:0),ov:S.over||"",tm:pubTm(),co:pubCo(),coR:pubCoR(),vt:pubVt(),dth:pubDth()}}else{pub.lk=S.step!=="seat"?1:0;pub.w=(S.step!=="seat"&&S.members&&S.members.length?S.members:(S.att||[])).slice()}try{await oApi("/o/h/pub",{code:h.code,hs:h.hs,pub,start:(S.phase&&S.phase!=="setup")?1:0});window._rpOk=1;if(force){if(!silent)toast2(msg||"現在の役職を公開した");render()}return}catch(e){const m=String(e.message||e);if(/終了/.test(m)&&!oHost()){try{localStorage.removeItem("gm-sroom")}catch(x){}return rPub(end,force,msg,silent)}if(!(end&&/大きすぎ/.test(m)&&cut<L)){if(!silent)toast2("レギュを公開できませんでした");return}}}}
 setInterval(()=>{if(document.hidden||window._ttl||window._vw||(!+cfg("rpub")&&!hpOn())||S.phase!=="setup"||!(oHost()||sRoom()))return;const k=JSON.stringify([S.sel,S.reg,S.step,S.att,S.members]);if(window._rpS===k)return;window._rpS=k;rPub(0)},4000);
-setInterval(()=>{if(document.hidden||window._ttl||window._vw||(!+cfg("rpub")&&!hpOn())||!PS().length||S.phase==="setup")return;const k=(pbEnd()?"fin":"run")+":"+PS().map(p=>p.name).join(",")+":"+S.phase+":"+S.day+":"+PS().map(p=>p.alive?1:0).join("")+":"+(S.over||"")+":"+JSON.stringify([pubCo(),pubCoR(),pubVt(),pubTm(),pubDth()]);if(window._rpK===k)return;window._rpK=k;rPub(pbEnd())},3000);
+setInterval(()=>{if(document.hidden||window._ttl||window._vw||(!+cfg("rpub")&&!hpOn())||!PS().length||S.phase==="setup")return;const k=(pbEnd()?"fin":"run")+":"+PS().map(p=>p.name).join(",")+":"+S.phase+":"+S.day+":"+PS().map(p=>p.alive?1:0).join("")+":"+(S.over||"")+":"+JSON.stringify([pubCo(),pubCoR(),pubVt(),pubTm(),pubDth(),S.reg||{},S.ov||{}]);if(window._rpK===k)return;window._rpK=k;rPub(pbEnd())},3000);
 function applyPlayerActs(mem){let ch=0;const P=PS();window._pAck=window._pAck||{};(mem||[]).forEach(m=>{let q=[];try{q=JSON.parse(m.act)||[]}catch(e){}if(!Array.isArray(q))return;const nm=String(m.name||"").trim(),p=P.findIndex(x=>x.name===nm),ack=window._pAck[m.pid]||0;let mx=ack;q.forEach(a=>{if(!a||!(a.n>ack))return;mx=Math.max(mx,a.n);const ds=a.ds||{};if(p<0)return;if(ds.act==="pco"){const i=+ds.i;if(!P[i]||(ds.v!==1&&ds.v!==0))return;S.co=S.co||{};const r=ds.r?String(ds.r):"";if(ds.v===1){if(!S.co[i]){S.co[i]=1;ch=1}if(r&&S.sel&&S.sel[r]>0){S.coR=S.coR||{};if(S.coR[i]!==r){S.coR[i]=r;ch=1}}}if(ds.v===0&&S.co[i]===1){delete S.co[i];if(S.coR)delete S.coR[i];ch=1}}else if(ds.act==="pvote"){const t=+ds.t;if(!S.vt||!P[p]||!P[p].alive||!P[t]||!P[t].alive||(S.vt.exv||[]).includes(p))return;S.vt.v=S.vt.v||{};if(S.vt.v[p]!==t){S.vt.v[p]=t;ch=1}}});window._pAck[m.pid]=mx});return !!ch}
 setInterval(()=>{if(document.hidden||window._ttl||window._vw||!hpOn()||S.phase==="setup"||!PS().length)return;const h=sRoom();if(!h)return;oApi("/o/h/state",{code:h.code,hs:h.hs}).then(j=>{if(applyPlayerActs(j.mem))render()}).catch(()=>{})},3000);
 function rgdHtml(){const pre=rgdPre()||!!(window._rgOpen&&S.phase==="setup"&&((S.tab==="prep"&&S.step==="roles")||S.tab==="roles"));if(pre&&(S.sel["召喚士"]||0)>0){const cand=Object.keys(S.sel).filter(k=>S.sel[k]>0&&R[k]&&k!=="召喚士");if(cand.length&&!cand.includes(S.reg.sumT))return `<div class="rgdv"><div class="act"><button class="sec" data-act="rgdback" aria-label="戻る" style="flex:none;min-width:56px">◁</button></div><div class="pcw"><div class="pop cpp nc pcard"><section class="plain"><h3 class="sth">召喚士のターゲット役職</h3><p class="mut" style="text-align:center">召喚士がターゲットにする役職を、本人に確認して選んでください。</p><div class="chips" style="justify-content:center">${cand.map(k=>`<button class="sec rb" data-act="sumt" data-v="${k}">${k}</button>`).join("")}</div></section></div></div></div>`}if(!pre&&!(S.rgd&&rgdOn()))return"";return `<div class="rgdv"><div class="rgpt" style="padding:0 16px">${ptabHtml()}</div><div class="pcw"><div class="pop cpp nc pcard">${(window._rgV=pre?2:1,"")}${reguHtml(S.sel,S.reg)}${(window._rgV=0,"")}</div></div>${pre?(window._gmTap=0,`<div class="rgov"><img class="rgh${window._gmE?" rgo":""}" draggable="false" data-act="rbs" src="${GMIMG}" alt=""></div>`):""}${pre?`<div class="act" style="position:static;margin:10px 14px 0"><button class="sec" data-act="rgdpub">公開</button><button class="pri" data-act="assign" data-m="draw" data-ack="1"${rgdOk()?"":" disabled"}>確定</button>${window._rgOpen?`<button class="sec rgx" data-act="rgdx" style="flex:none">閉じる</button>`:""}</div>`:`<div class="act" style="position:static;justify-content:center;gap:12px;margin:10px 14px 0"><button class="sec" data-act="rgdpub" style="margin:0;padding:4px 14px;flex:none">公開</button><button class="sec" data-act="psave" style="margin:0;padding:4px 14px;flex:none">定型追加</button><button class="sec rgx" data-act="rgdx" style="margin:0;flex:none">閉じる</button></div>`}</div>`}
