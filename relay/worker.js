@@ -4,6 +4,8 @@
 let SECRET = "", ADMIN_ID = "", ADMIN_KEY = "";
 const OK_ORIGIN = /^(https:\/\/[a-z0-9-]+\.github\.io|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
 const G = "https://generativelanguage.googleapis.com/v1beta/";
+// 集計(管理画面の「中継サーバーのアクセス数」)用。CF_TOKEN は Cloudflare の変数(シークレット)に置く。
+const CF_ACC = "8bdd2b7da5ee03992ca0c9b0c2bcf392", CF_DB = "49099083-437c-4219-ab4d-ae959d88cbf0", CF_SCRIPT = "jinro-ai";
 
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const ub64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -203,6 +205,30 @@ async function online(p, b, env, J) {
   if (p.startsWith("/o/adm/")) {
     if (!u.adm) return J({ error: { message: "権限がありません" } }, 403);
     if (p === "/o/adm/list") { const r = await db.prepare("SELECT id,t FROM gms ORDER BY t DESC").all(); return J({ items: r.results || [] }); }
+    if (p === "/o/adm/stat") {
+      // 読み取りだけ(書き込みは増やさない)。Cloudflareの分析APIから、今日・今月・直近14日の数を返す。
+      if (!env.CF_TOKEN) return J({ error: { message: "集計の鍵(CF_TOKEN)が未設定です" } }, 503);
+      const now = new Date(), ymd = d => d.toISOString().slice(0, 10);
+      const d0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const s14 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 13 * 864e5);
+      const from = s14 < d0 ? s14 : d0;
+      const q = "query($acc:String!,$s:Time!,$e:Time!,$ds:Date!,$de:Date!,$sn:String!,$db:String!){viewer{accounts(filter:{accountTag:$acc}){" +
+        "w:workersInvocationsAdaptive(limit:5000,filter:{scriptName:$sn,datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{datetimeHour}}" +
+        "d:d1AnalyticsAdaptiveGroups(limit:1000,filter:{databaseId:$db,date_geq:$ds,date_leq:$de}){sum{rowsRead rowsWritten} dimensions{date}}}}}";
+      const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { Authorization: "Bearer " + env.CF_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, variables: { acc: CF_ACC, s: from.toISOString(), e: now.toISOString(), ds: ymd(from), de: ymd(now), sn: CF_SCRIPT, db: CF_DB } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.errors) return J({ error: { message: "Cloudflareの集計を読めませんでした" } }, 502);
+      const A = (j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0]) || {};
+      const days = {}, ensure = k => days[k] || (days[k] = { d: k, req: 0, err: 0, rr: 0, rw: 0 });
+      for (const x of A.w || []) { const e = ensure(String(x.dimensions.datetimeHour).slice(0, 10)); e.req += x.sum.requests; e.err += x.sum.errors; }
+      for (const x of A.d || []) { const e = ensure(x.dimensions.date); e.rr += x.sum.rowsRead; e.rw += x.sum.rowsWritten; }
+      const L = Object.values(days).sort((a, b) => (a.d < b.d ? 1 : -1));
+      const tot = (arr, f) => arr.reduce((a, x) => a + x[f], 0);
+      const T = ymd(now), M = ymd(d0), L14 = L.filter(x => x.d >= ymd(s14));
+      const pick = arr => ({ req: tot(arr, "req"), rr: tot(arr, "rr"), rw: tot(arr, "rw") });
+      return J({ at: now.toISOString(), today: pick(L.filter(x => x.d === T)), month: pick(L.filter(x => x.d >= M)), days: L14 });
+    }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
     if (!/^[a-z0-9_-]{3,20}$/.test(id) || id === "admin" || id === ADMIN_ID) return J({ error: { message: "IDは半角英数字3〜20文字です" } }, 400);
