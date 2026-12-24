@@ -1679,7 +1679,19 @@ function onlWaitP(){const r=pRoom()||{},j=window._prs||{},st=j.st||"",hn=r.hn||"
 const PRE_HLP=[["rr","レギュレーション"],["roles","役職一覧"],["rules","勝利条件等"],["ord","処理について"],["glossary","用語・表記について"],["about","人狼ゲームとは"],["hands","ハンドサイン"],["words","基本的な人狼用語"],["bokoku","亡国の人狼について"]];
 const preHi=k=>({rr:"r",roles:"r",rules:"win",ord:"ord",glossary:"jdg"}[k]||k);
 function pvHelpMenu(act){return `<div class="pvc pvai" style="margin-top:12px"><p class="mut" style="margin:0 0 8px">見たい項目を選んでください。</p><div class="pvl" style="margin-top:0">${PRE_HLP.map(([k,t])=>`<button class="pvr" ${act==="vwpg"&&k==="rr"?'data-act="hlrr"':`data-act="${act}" data-v="${k}"`}>${pvIc(preHi(k))}<span class="pvrt">${esc(t)}</span>${pvIc("go").replace('class="pvi"','class="pvi pvgo"')}</button>`).join("")}</div></div>`}
+function preGmHelp(k,d){
+ const bk={sel:S.sel,reg:S.reg,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
+ try{
+  const g=d.g||{},al=Array.isArray(g.al)?g.al:null;
+  S.sel=d.sel||{};S.reg=d.reg||{};
+  S.players=(Array.isArray(d.st)?d.st:[]).map((n,i)=>({name:n,alive:!al||al[i]!==0,death:(Array.isArray(g.dth)&&g.dth[i])||"",role:"村人"}));
+  S.day=+g.d||1;S.phase=g.ph==="night"?"night":"day";
+  if(k==="role"){S.rgd=1;let h=rgdHtml()||"";const a=h.indexOf('<div class="rgpt"'),b=h.indexOf('<div class="pcw">');if(a>=0&&b>a)h=h.slice(0,a)+h.slice(b);const c=h.lastIndexOf('<div class="act">');if(c>=0){const e=h.indexOf("</div>",c);if(e>c)h=h.slice(0,c)+h.slice(e+6)}return h.replace(/ data-act="[^"]*"/g,"")}
+  return gloLink(hlpBody0(k)).replace(/ data-act="[^"]*"/g,"");
+ }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
+}
 function preHelpBody(k){
+ if(["set","win","ord","jdg","hist","role"].indexOf(k)>=0){const dd=(window._pre&&window._pre.d)||window._net||{};const b=preGmHelp(k,dd);return b?`<div class="pvc pvhl">${b}</div>`:'<p class="mut">この村では該当する内容がありません。</p>'}
  const d=(window._pre&&window._pre.d)||window._net||{};
  if(k==="rr"){if(!window._net)return `<div class="pvc"><p class="mut">まだレギュが公開されていません。</p></div>`;return pvVillage(window._net,"rr").replace(/^<header class="pvhd">[\s\S]*?<\/header>/,"")}
  if(k==="ord"||k==="win"){const bk=[S.sel,S.reg];S.sel=d.sel||{};S.reg=d.reg||{};let b="",ok=true;try{if(k==="ord")ok=ORDN();b=gloLink(hlpBody0(k))}catch(e){b=""}finally{S.sel=bk[0];S.reg=bk[1]}return `<div class="pvc pvhl">${ok&&b?b:'<p class="mut">この村では該当する内容がありません。</p>'}</div>`}
@@ -1697,11 +1709,13 @@ function preBubble(sub,d){
  if(!isHelp&&!isSub)return "";
  let c;
  if(isHelp){
-  const it=[["rr","レギュレーション"],["roles","使用役職"],["rules","勝利条件"],["ord","処理について"],["glossary","用語・表記について"]];
+  const bk=S.sel;let ordOk=false;try{S.sel=(d&&d.sel)||{};ordOk=ORDN()}catch(e){}finally{S.sel=bk}
+  const it=[["set","レギュレーション"],["role","使用役職"],["win","勝利条件"]].concat(ordOk?[["ord","処理について"]]:[],[["jdg","用語・表記について"],["hist","進行状況"]]);
   c=`<div class="hlt">ヘルプ</div><div class="hlg">${it.map(([k,l])=>`<button class="sec" data-act="prehl" data-v="${k}">${l}</button>`).join("")}${d&&d.e?'<button class="sec" data-act="prelog">ログ</button>':""}<button class="sec" data-act="pleave">退室</button></div>`;
  }else{
   const k=sub==="rr"?"rr":sub.slice(3);
-  c=`<button class="hlt hlbk" data-act="prehlbk">◁ヘルプ</button><div class="hlb">${preHelpBody(k)}</div>`;
+  const LB={rr:"レギュレーション",set:"レギュレーション",role:"使用役職",win:"勝利条件",ord:"処理について",jdg:"用語・表記について",hist:"進行状況",roles:"役職一覧"};
+  c=`<button class="hlt hlbk" data-act="prehlbk">◁${LB[k]||"ヘルプ"}</button><div class="hlb">${preHelpBody(k)}</div>`;
  }
  return `<style>.pregmi{visibility:hidden!important}</style><div class="hlbd" data-act="prehlc"></div><div class="rgov hlgm"><div class="rgw"><div class="sbub dlb hlbb" data-act="gmnop">${c}</div></div><img class="rgh" draggable="false" data-act="prehlc" src="${GMIMG}" alt=""></div>`;
 }
@@ -3570,10 +3584,10 @@ function dfmBub(){const on=oOn()&&oHost();return `<div class="sbub dlb dlmw"><di
 const pubTm=()=>{const m=(S.phase==="day"||S.phase==="night")?tmGet():S.tm;return m?{run:m.run?1:0,end:m.run?(+m.end||0):0,t:+m.t||0}:null};const pubCo=()=>{const o={};Object.entries(S.co||{}).forEach(([k,v])=>{if(v===1)o[k]=1});return o};const roleImg=k=>{const q=(GRPI[k])||k;return IC[q]||IC[k]||""};
 const coIco=(ico,r)=>{const u=r?roleImg(r):"";return u?`<span class="icw">${ico}<img class="cotag" alt="" src="${u}"></span>`:ico};
 const coTile=(r,top)=>`<span class="cotile${top?" cotop":""}">${roleImg(r)?`<img src="${roleImg(r)}" alt="">`:""}<span>${esc(r)}</span></span>`;
-const pubCoR=()=>{const o={},P=PS();Object.entries(S.co||{}).forEach(([k,v])=>{if(v===1){const r=(S.coR||{})[k];if(r&&S.sel&&S.sel[r]>0){o[k]=r;return}const p=P[k];if(p&&p.role)o[k]=p.role}else if(typeof v==="string"&&v)o[k]=v});return o};
+const pubDth=()=>PS().map(p=>(p.death&&!(S.phase==="night"&&p.dph==="night"&&p.dd===S.day))?String(p.death):"");const pubCoR=()=>{const o={},P=PS();Object.entries(S.co||{}).forEach(([k,v])=>{if(v===1){const r=(S.coR||{})[k];if(r&&S.sel&&S.sel[r]>0){o[k]=r;return}const p=P[k];if(p&&p.role)o[k]=p.role}else if(typeof v==="string"&&v)o[k]=v});return o};
 const pubVt=()=>S.vt&&S.vt.v?{v:S.vt.v,exv:S.vt.exv||[]}:null;
 async function rPub(end,force,msg,silent){if(!force&&!+cfg("rpub")&&!hpOn())return;let h=oHost()||sRoom();if(!h){if(!myName()){if(!silent)toast2("レギュを公開するには、参加者の画面でホストの名前を入れてください");return}await sOpen();h=sRoom();if(!h){if(!silent)toast2(window._smsg||"公開できませんでした");return}}
- const L=(S.log||[]).length;for(let cut=0;;cut+=Math.max(2,Math.ceil(L/10))){const pub=JSON.parse(pbSnap(!!end,cut));if(PS().length&&S.phase&&S.phase!=="setup")pub.seat=PS().map(p=>p.name);if(S.phase&&S.phase!=="setup"){pub.g={ph:S.phase,d:S.day,al:PS().map(p=>p.alive?1:0),ov:S.over||"",tm:pubTm(),co:pubCo(),coR:pubCoR(),vt:pubVt()}}else{pub.lk=S.step!=="seat"?1:0;pub.w=(S.step!=="seat"&&S.members&&S.members.length?S.members:(S.att||[])).slice()}try{await oApi("/o/h/pub",{code:h.code,hs:h.hs,pub,start:(S.phase&&S.phase!=="setup")?1:0});window._rpOk=1;if(force){if(!silent)toast2(msg||"現在の役職を公開した");render()}return}catch(e){const m=String(e.message||e);if(/終了/.test(m)&&!oHost()){try{localStorage.removeItem("gm-sroom")}catch(x){}return rPub(end,force,msg,silent)}if(!(end&&/大きすぎ/.test(m)&&cut<L)){if(!silent)toast2("レギュを公開できませんでした");return}}}}
+ const L=(S.log||[]).length;for(let cut=0;;cut+=Math.max(2,Math.ceil(L/10))){const pub=JSON.parse(pbSnap(!!end,cut));if(PS().length&&S.phase&&S.phase!=="setup")pub.seat=PS().map(p=>p.name);if(S.phase&&S.phase!=="setup"){pub.g={ph:S.phase,d:S.day,al:PS().map(p=>p.alive?1:0),ov:S.over||"",tm:pubTm(),co:pubCo(),coR:pubCoR(),vt:pubVt(),dth:pubDth()}}else{pub.lk=S.step!=="seat"?1:0;pub.w=(S.step!=="seat"&&S.members&&S.members.length?S.members:(S.att||[])).slice()}try{await oApi("/o/h/pub",{code:h.code,hs:h.hs,pub,start:(S.phase&&S.phase!=="setup")?1:0});window._rpOk=1;if(force){if(!silent)toast2(msg||"現在の役職を公開した");render()}return}catch(e){const m=String(e.message||e);if(/終了/.test(m)&&!oHost()){try{localStorage.removeItem("gm-sroom")}catch(x){}return rPub(end,force,msg,silent)}if(!(end&&/大きすぎ/.test(m)&&cut<L)){if(!silent)toast2("レギュを公開できませんでした");return}}}}
 setInterval(()=>{if(document.hidden||window._ttl||window._vw||(!+cfg("rpub")&&!hpOn())||S.phase!=="setup"||!(oHost()||sRoom()))return;const k=JSON.stringify([S.sel,S.reg,S.step,S.att,S.members]);if(window._rpS===k)return;window._rpS=k;rPub(0)},4000);
 setInterval(()=>{if(document.hidden||window._ttl||window._vw||(!+cfg("rpub")&&!hpOn())||!PS().length||S.phase==="setup")return;const k=(pbEnd()?"fin":"run")+":"+PS().map(p=>p.name).join(",")+":"+S.phase+":"+S.day+":"+PS().map(p=>p.alive?1:0).join("")+":"+(S.over||"")+":"+JSON.stringify([pubCo(),pubCoR(),pubVt(),pubTm()]);if(window._rpK===k)return;window._rpK=k;rPub(pbEnd())},3000);
 function applyPlayerActs(mem){let ch=0;const P=PS();window._pAck=window._pAck||{};(mem||[]).forEach(m=>{let q=[];try{q=JSON.parse(m.act)||[]}catch(e){}if(!Array.isArray(q))return;const nm=String(m.name||"").trim(),p=P.findIndex(x=>x.name===nm),ack=window._pAck[m.pid]||0;let mx=ack;q.forEach(a=>{if(!a||!(a.n>ack))return;mx=Math.max(mx,a.n);const ds=a.ds||{};if(p<0)return;if(ds.act==="pco"){const i=+ds.i;if(!P[i]||(ds.v!==1&&ds.v!==0))return;S.co=S.co||{};const r=ds.r?String(ds.r):"";if(ds.v===1){if(!S.co[i]){S.co[i]=1;ch=1}if(r&&S.sel&&S.sel[r]>0){S.coR=S.coR||{};if(S.coR[i]!==r){S.coR[i]=r;ch=1}}}if(ds.v===0&&S.co[i]===1){delete S.co[i];if(S.coR)delete S.coR[i];ch=1}}else if(ds.act==="pvote"){const t=+ds.t;if(!S.vt||!P[p]||!P[p].alive||!P[t]||!P[t].alive||(S.vt.exv||[]).includes(p))return;S.vt.v=S.vt.v||{};if(S.vt.v[p]!==t){S.vt.v[p]=t;ch=1}}});window._pAck[m.pid]=mx});return !!ch}
