@@ -1689,8 +1689,8 @@ function preRoleHtml(d){
   const tp=document.createElement("div");tp.innerHTML=rgdHtml()||"";const pc=tp.querySelector(".pcw");if(!pc)return "";
   pc.querySelectorAll(".act").forEach(e=>e.remove());pc.querySelectorAll("[data-act]").forEach(e=>e.removeAttribute("data-act"));
   const FF="'Shippori Mincho','Zen Old Mincho','Shippori Mincho B1',serif";
-  const pp0=pc.querySelector(".pop");if(pp0)pp0.setAttribute("style","background-image:none!important;background-color:transparent!important;border-radius:0!important;box-shadow:none!important;font-family:"+FF+"!important;color:rgb(43,29,15)!important");
-  return `<main class="rgm" style="font-family:${FF};position:relative;inset:auto;padding:12px 16px 40px"><div class="rgdv" style="font-family:${FF};position:relative;inset:auto;width:auto;height:auto;min-height:0;padding:0">${pc.outerHTML}</div></main>`;
+  const pp0=pc.querySelector(".pop");if(pp0)pp0.setAttribute("style","background-image:var(--im13)!important;background-color:transparent!important;background-size:auto!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;outline:none!important;border:0!important;font-family:"+FF+"!important;color:rgb(43,29,15)!important");
+  return `<main class="rgm" style="font-family:${FF};position:relative;inset:auto;padding:58px 16px 40px"><button class="sec" data-act="prehlbk" style="position:absolute;left:16px;top:10px;z-index:5">◁ヘルプ</button><div class="rgdv" style="font-family:${FF};position:relative;inset:auto;width:auto;height:auto;min-height:0;padding:0">${pc.outerHTML}</div></main>`;
  }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
 }
 function preGmHelp(k,d){
@@ -1766,7 +1766,7 @@ function preScr(){
    const names=Array.isArray(d.st)?d.st:(Array.isArray(d.seat)?d.seat:[]);
    const al=Array.isArray(g.al)?g.al:null;
    const tabs=`<div class="ptabs" style="margin:0 0 12px"><button class="sec${window._net?" ok":""}" data-act="onlrg">レギュ</button><button class="sec" data-act="onlhp">ヘルプ</button>${d.e?'<button class="sec" data-act="prelog">ログ</button>':""}<button class="sec" data-act="pleave">退室</button></div>`;
-   if(sub==="hl:role")return pvHead(nm+"の村","prex","トップ")+`<div style="margin:0 0 8px"><button class="sec" data-act="prehlbk">◁ヘルプ</button></div>`+preRoleHtml(d);
+   if(sub==="hl:role")return pvHead(nm+"の村","prex","トップ")+preRoleHtml(d);
  return pvHead(nm+"の村","prex","トップ")+preGmBoard(d,g,ph,names,al)+preBubble(sub,d);
  }
  const stl=P.st==="locked"?"参加を締め切りました":"参加者受付中";
