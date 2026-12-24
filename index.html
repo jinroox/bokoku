@@ -1903,18 +1903,20 @@ setInterval(()=>{document.querySelectorAll(".onlcdn").forEach(e=>{e.textContent=
 /* プレイヤー側：ホストから届いた画面を表示し、タップをホストへ送る */
 async function pLive(c){if(c&&c.au)try{pAu(c.au)}catch(e){}if(!c||c.v!==2||!c.z){window._pcv=null;return}try{const x=JSON.parse(await oUnzip(c.z));window._pcv={h:oUnpack(x),dl:c.dl,vm:c.vm};const q=window._pq||[];window._pq=q.filter(a=>a.n>(c.ack||0))}catch(e){window._pcv=null}}
 function pAct(ds,onFail){const r=pRoom();if(!r)return;window._pqn=(window._pqn||0)+1;const n=Date.now()*100+(window._pqn%100);(window._pq=window._pq||[]).push({n,ds});window._pq=window._pq.slice(-8);oApi("/o/pact",{code:r.code,pid:r.pid,a:window._pq}).catch(e=>{if(onFail)onFail(e)})}
-function pMemoKey(){const r=pRoom();return r?"gm-pmemo-"+r.code+"-"+r.pid:""}
+/* 端末だけのメモ(CO・占い霊能の旗/魂)の保存先。事前登録の村は参加せずに開くだけなので pRoom() が無い → 村の名前+席の並びで分ける */
+function pMemoId(){const P=window._pre,w=window._vw;if(P&&w&&w.mode==="pre"&&P.nm)return "pre-"+JSON.stringify([P.nm,(P.d&&P.d.st)||[]]);const r=pRoom();return r?r.code+"-"+r.pid:""}
+function pMemoKey(){const k=pMemoId();return k?"gm-pmemo-"+k:""}
 function pMemoGet(){try{return JSON.parse(localStorage.getItem(pMemoKey()))||{}}catch(e){return{}}}
 function pMemoSet(i,r){const k=pMemoKey();if(!k)return;const m=pMemoGet();if(r===null)delete m[i];else m[i]=r;try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}}
 function pMeIdx(){const P=window._pre,r=pRoom();const st=(P&&P.d&&P.d.st)||[];return r?st.indexOf(r.name):-1}
-function pVoteKey(){const r=pRoom();return r?"gm-pvmemo-"+r.code+"-"+r.pid:""}
+function pVoteKey(){const k=pMemoId();return k?"gm-pvmemo-"+k:""}
 function pVoteGet(){try{return JSON.parse(localStorage.getItem(pVoteKey()))||{}}catch(e){return{}}}
 function pVoteMemoSet(voter,t){const k=pVoteKey();if(!k)return;const m=pVoteGet();m[voter]=t;try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}}
-function pfrKey(){const r=pRoom();return r?"gm-pfr-"+r.code+"-"+r.pid:""}
+function pfrKey(){const k=pMemoId();return k?"gm-pfr-"+k:""}
 function pfrGet(){try{return JSON.parse(localStorage.getItem(pfrKey()))||[]}catch(e){return[]}}
 function pfrPut(a){const k=pfrKey();if(!k)return;try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
 function pfrOwn(){const P=window._pre||{},gco=P.gmCo||{},gcoR=P.gmCoR||{},o={};Object.keys(gco).forEach(i=>{const role=gcoR[i]||"";if(FKF.has(role))o[i]=role});const m=pMemoGet();Object.keys(m).forEach(i=>{if(gco[i]===undefined&&FKF.has(m[i]))o[i]=m[i]});return o}
-function pfrOrderKey(){const r=pRoom();return r?"gm-pmemo-ord-"+r.code+"-"+r.pid:""}
+function pfrOrderKey(){const k=pMemoId();return k?"gm-pmemo-ord-"+k:""}
 function pfrOrder(){try{return JSON.parse(localStorage.getItem(pfrOrderKey()))||[]}catch(e){return[]}}
 function pfrOrderSet(a){const k=pfrOrderKey();if(!k)return;try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
 function pfrOrderAdd(i){const a=pfrOrder().filter(x=>x!==i);a.push(i);pfrOrderSet(a)}
@@ -2200,7 +2202,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612240219";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612240220";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
