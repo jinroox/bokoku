@@ -1679,6 +1679,18 @@ function onlWaitP(){const r=pRoom()||{},j=window._prs||{},st=j.st||"",hn=r.hn||"
 const PRE_HLP=[["rr","レギュレーション"],["roles","役職一覧"],["rules","勝利条件等"],["ord","処理について"],["glossary","用語・表記について"],["about","人狼ゲームとは"],["hands","ハンドサイン"],["words","基本的な人狼用語"],["bokoku","亡国の人狼について"]];
 const preHi=k=>({rr:"r",roles:"r",rules:"win",ord:"ord",glossary:"jdg"}[k]||k);
 function pvHelpMenu(act){return `<div class="pvc pvai" style="margin-top:12px"><p class="mut" style="margin:0 0 8px">見たい項目を選んでください。</p><div class="pvl" style="margin-top:0">${PRE_HLP.map(([k,t])=>`<button class="pvr" ${act==="vwpg"&&k==="rr"?'data-act="hlrr"':`data-act="${act}" data-v="${k}"`}>${pvIc(preHi(k))}<span class="pvrt">${esc(t)}</span>${pvIc("go").replace('class="pvi"','class="pvi pvgo"')}</button>`).join("")}</div></div>`}
+function preRoleHtml(d){
+ const bk={sel:S.sel,reg:S.reg,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
+ try{
+  const g=d.g||{},al=Array.isArray(g.al)?g.al:null;
+  S.sel=d.sel||{};S.reg=d.reg||{};
+  S.players=(Array.isArray(d.st)?d.st:[]).map((n,i)=>({name:n,alive:!al||al[i]!==0,death:"",role:"村人"}));
+  S.day=+g.d||1;S.phase="day";S.rgd=1;
+  const tp=document.createElement("div");tp.innerHTML=rgdHtml()||"";const pc=tp.querySelector(".pcw");if(!pc)return "";
+  pc.querySelectorAll(".act").forEach(e=>e.remove());pc.querySelectorAll("[data-act]").forEach(e=>e.removeAttribute("data-act"));
+  return `<main class="rgm"><div class="rgdv">${pc.outerHTML}</div></main>`;
+ }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
+}
 function preGmHelp(k,d){
  const bk={sel:S.sel,reg:S.reg,players:S.players,day:S.day,phase:S.phase,rgd:S.rgd};
  try{
@@ -1686,12 +1698,11 @@ function preGmHelp(k,d){
   S.sel=d.sel||{};S.reg=d.reg||{};
   S.players=(Array.isArray(d.st)?d.st:[]).map((n,i)=>({name:n,alive:!al||al[i]!==0,death:(Array.isArray(g.dth)&&g.dth[i])||"",role:"村人"}));
   S.day=+g.d||1;S.phase=g.ph==="night"?"night":"day";
-  if(k==="role"){S.rgd=1;let h=rgdHtml()||"";const a=h.indexOf('<div class="rgpt"'),b=h.indexOf('<div class="pcw">');if(a>=0&&b>a)h=h.slice(0,a)+h.slice(b);const c=h.lastIndexOf('<div class="act">');if(c>=0){const e=h.indexOf("</div>",c);if(e>c)h=h.slice(0,c)+h.slice(e+6)}return h.replace(/ data-act="[^"]*"/g,"")}
   return gloLink(hlpBody0(k)).replace(/ data-act="[^"]*"/g,"");
  }catch(e){return ""}finally{S.sel=bk.sel;S.reg=bk.reg;S.players=bk.players;S.day=bk.day;S.phase=bk.phase;S.rgd=bk.rgd}
 }
 function preHelpBody(k){
- if(["set","win","ord","jdg","hist","role"].indexOf(k)>=0){const dd=(window._pre&&window._pre.d)||window._net||{};const b=preGmHelp(k,dd);return b?`<div class="pvc pvhl">${b}</div>`:'<p class="mut">この村では該当する内容がありません。</p>'}
+ if(["set","win","ord","jdg","hist"].indexOf(k)>=0){const dd=(window._pre&&window._pre.d)||window._net||{};const b=preGmHelp(k,dd);return b?`<div class="pvc pvhl">${b}</div>`:'<p class="mut">この村では該当する内容がありません。</p>'}
  const d=(window._pre&&window._pre.d)||window._net||{};
  if(k==="rr"){if(!window._net)return `<div class="pvc"><p class="mut">まだレギュが公開されていません。</p></div>`;return pvVillage(window._net,"rr").replace(/^<header class="pvhd">[\s\S]*?<\/header>/,"")}
  if(k==="ord"||k==="win"){const bk=[S.sel,S.reg];S.sel=d.sel||{};S.reg=d.reg||{};let b="",ok=true;try{if(k==="ord")ok=ORDN();b=gloLink(hlpBody0(k))}catch(e){b=""}finally{S.sel=bk[0];S.reg=bk[1]}return `<div class="pvc pvhl">${ok&&b?b:'<p class="mut">この村では該当する内容がありません。</p>'}</div>`}
@@ -1753,7 +1764,8 @@ function preScr(){
    const names=Array.isArray(d.st)?d.st:(Array.isArray(d.seat)?d.seat:[]);
    const al=Array.isArray(g.al)?g.al:null;
    const tabs=`<div class="ptabs" style="margin:0 0 12px"><button class="sec${window._net?" ok":""}" data-act="onlrg">レギュ</button><button class="sec" data-act="onlhp">ヘルプ</button>${d.e?'<button class="sec" data-act="prelog">ログ</button>':""}<button class="sec" data-act="pleave">退室</button></div>`;
-   return pvHead(nm+"の村","prex","トップ")+preGmBoard(d,g,ph,names,al)+preBubble(sub,d);
+   if(sub==="hl:role")return pvHead(nm+"の村","prex","トップ")+`<div style="margin:0 0 8px"><button class="sec" data-act="prehlbk">◁ヘルプ</button></div>`+preRoleHtml(d);
+ return pvHead(nm+"の村","prex","トップ")+preGmBoard(d,g,ph,names,al)+preBubble(sub,d);
  }
  const stl=P.st==="locked"?"参加を締め切りました":"参加者受付中";
  const names=Array.isArray(d.w)?d.w:[];
