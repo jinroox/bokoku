@@ -71,6 +71,9 @@ function stageNow() {
   const r = Math.max((k.req + _pend.req) / LIM.req, (k.rr + _pend.rr) / LIM.rr, (k.rw + _pend.rw) / LIM.rw);
   return r >= STOP_ALL ? 2 : r >= STOP_NEW ? 1 : 0;
 }
+// 通話(Cloudflare Realtime の SFU)の送信量の見積もり。送信は Cloudflare から出た分だけ課金(1,000GB/月まで無料・超過は$0.05/GB)。
+// 1人の送信(48kbps・1時間)は、受け取る相手1人あたり 21.6MB。新しい通話の開始のとき、1時間分を多めに見積もって月の合計に足す。
+const CALL_MB_PER_OTHER_HOUR = 21.6, CALL_CAP_MB = 800000; // 800GB で新しい通話を止める(1,000GBの手前、TURNや見積もりのずれの分を残す)
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
 const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
@@ -85,7 +88,8 @@ async function DB(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS fails(id TEXT PRIMARY KEY, n INTEGER, t INTEGER)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS usage(day TEXT PRIMARY KEY, req INTEGER, rr INTEGER, rw INTEGER)")]);
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS usage(day TEXT PRIMARY KEY, req INTEGER, rr INTEGER, rw INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS calluse(ym TEXT PRIMARY KEY, mb REAL)")]);
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
@@ -189,6 +193,13 @@ async function online(p, b, env, J) {
     if (op === "mute") { await db.prepare("UPDATE mem SET mu=? WHERE code=? AND pid=?").bind(b.m ? 1 : 0, code, pid).run(); return J({ ok: true }); }
     const RT = "https://rtc.live.cloudflare.com/v1/apps/" + env.RT_APP + "/sessions/", H = { Authorization: "Bearer " + env.RT_KEY, "Content-Type": "application/json" };
     if (op === "new") {
+      // 月の見積もりが上限に近ければ、新しい通話だけ断る(村・進行・既存の通話は続く)
+      const cnt = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
+      const others = Math.max(1, Math.min(40, (cnt ? cnt.n : 2)) - 1);
+      const mb = others * CALL_MB_PER_OTHER_HOUR, ym = new Date().toISOString().slice(0, 7);
+      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(ym).first();
+      if ((cu ? cu.mb : 0) + mb > CALL_CAP_MB) return J({ error: { message: "今月の通話の上限に近いため、いまは新しい通話を始められません。村のゲームはそのまま続けられます。来月1日（日本時間）に再開します。" } }, 503);
+      await db.prepare("INSERT INTO calluse(ym,mb) VALUES(?,?) ON CONFLICT(ym) DO UPDATE SET mb=mb+excluded.mb").bind(ym, mb).run();
       const r = await fetch(RT + "new", { method: "POST", headers: H }), j = await r.json();
       if (!j.sessionId) return J({ error: { message: "通話を始められませんでした" } }, 502);
       await db.prepare("UPDATE mem SET rs=?, mu=0 WHERE code=? AND pid=?").bind(j.sessionId, code, pid).run();
@@ -256,7 +267,8 @@ async function online(p, b, env, J) {
       const r = await db.prepare("SELECT day,req,rr,rw FROM usage ORDER BY day DESC LIMIT 62").all();
       const L = r.results || [], T = dayUTC(), M = T.slice(0, 8) + "01";
       const pick = arr => ({ req: arr.reduce((a, x) => a + x.req, 0), rr: arr.reduce((a, x) => a + x.rr, 0), rw: arr.reduce((a, x) => a + x.rw, 0) });
-      return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM });
+      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(T.slice(0, 7)).first();
+      return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM, call: { mb: cu ? cu.mb : 0, cap: CALL_CAP_MB } });
     }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
