@@ -1402,7 +1402,7 @@ const RL=`人狼|0||夜、人狼仲間と共に1人を襲撃し咬殺。
 義姉|10||事前に義妹を決め同じ想い人を1人選ぶ。勝利:生存。両方生存の場合、想い人が一方を選択。想い人死後、両者後追い。
 継母|10||事前に娘3人を選び、実子2人と継子1人(ダミー)を決定。勝利:実子1人以上と生存。母の死で実子2人が後追い。実子2人の死で母も後追い。
 天使と悪魔|10||事前に1人を主人に選ぶ。夜3人で行動し、天使は護衛先、悪魔は襲撃先を決め主人が決定。占われると悪魔は死亡。
-ハンターAB|10||タッグ:相互認識。夜、個別に起き発砲(GMが指定先前で手を一拍)。両者一致で射殺。A:死後1人射殺。B:隣人死後1人射殺,●/○
+ハンターAB|10|x1|タッグ:相互認識。夜、個別に起き発砲(GMが指定先前で手を一拍)。両者一致で射殺。A:死後1人射殺。B:隣人死後1人射殺,●/○
 山賊|10|x1|偶数日の夜、1人を斬殺(AB共に起きる)。ABのいずれかが死亡すると以降の夜は自動で自護衛。
 山賊AB|10||山賊A・Bの2人(タッグ)。偶数日の夜、ABとも起き1人を斬殺。ABのいずれかが死亡すると以降の夜は自動で自護衛。
 悪党|10||指定先死亡時盗み成功。悪党は殺して奪う。盗賊:他の悪党の指定を把握。被れば優先。山賊:●/○。盗みか自護衛(連日不可)を選ぶ。海賊:仲間(=後任)を選び帯同させる。全滅まで盗品無事。勝利条件:盗品1以上で最多＋生存(同数は決闘)。
@@ -2382,7 +2382,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612260501";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612260502";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2862,10 +2862,11 @@ function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti)
    if(a&&a[0]==="g"){const ts=[];for(let k=0;k<+a[1];k++){const t=sel(P+i+"_"+k);if(t>=0)ts.push(t)}if(full)cgInc(p,ts);ga(i,ts);if(full)p.lg={d:S.day,t:ts}}
    else if(isPK()&&p.role==="山賊"&&!p.dis&&sel(P+i+"_sg")>=0){ga(i,[i]);if(full){p.sg=S.day;lg("山賊("+p.name+")が自護衛")}}
    else if((p.kn||(p.role==="従士"&&typeof p.sq==="number"&&p.sq>=0))&&!p.dis){const t=sel(P+i+"_k");if(t>=0){if(full)cgInc(p,[t]);ga(i,[t]);if(full)p.lg={d:S.day,t:[t]}}}});
+  {const hb=PS().map((q,j)=>j).filter(j=>PS()[j].role==="ハンターAB"&&PS()[j].alive&&!PS()[j].dis&&!blk.has(j));if(hb.length===2&&full){const ha=sel(P+hb[0]+"_0"),hc=sel(P+hb[1]+"_0");if(ha>=0&&ha===hc&&PS()[ha]&&PS()[ha].alive&&!blk.has(ha)){lg("ハンターAB("+PS()[hb[0]].name+"・"+PS()[hb[1]].name+"): 一致して"+PS()[ha].name+"を射殺");kill(ha,"射殺","ハンターAB")}else if(hb.length===2&&(ha>=0||hc>=0))lg("ハンターAB: 指定が一致しないため撃たない")}}
   A.forEach(i=>{const p=PS()[i];if((!p.alive&&!(p.role==="人魚"&&p.dph==="night"&&p.dd===S.day&&!p.dis))||blk.has(i))return;const a=actOf(p);if(!a||a[0]==="g")return;
    if(!full&&!(a[0]==="x"||isFort(p)))return;
    const ts=[];for(let k=0;k<(+a.slice(1)||0);k++){const t=sel(P+i+"_"+k);if(t>=0)ts.push(t)}
-   if(!ts.length)return;const r=p.as||p.role;
+   if(!ts.length)return;const r=p.as||p.role;if(r==="ハンターAB")return;
    if(puppet(i)&&!NOPZ.has(r)){for(let k=0;k<ts.length;k++)ts[k]=rnd(ts[k]);lg("人形使いの影響: "+p.name+"の指定先が変わった")}
    const t=ts[0],tp=PS()[t];
    if(a[0]==="x"){
