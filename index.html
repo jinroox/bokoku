@@ -1926,7 +1926,7 @@ function preScr(){
  }
  const stl=P.st==="locked"?"参加を締め切りました":"参加者受付中";
  const names=Array.isArray(d.w)?d.w:[];
- if(preGmHost(d))return preSeatScr(P,d,nm,names);
+ if(preGmHost(d)&&P.kd!=="s")return preSeatScr(P,d,nm,names);
  if(P.kd==="s")return pvBoardHead(d,nm,"prex")+`<div class="preseat">${preSeatSect(d,nm,names,false,P.busy,P.st==="locked"?"締切":"参加受付中",false,"")}<div class="pvc" style="margin-top:12px"><input id="pjn" class="aiin" placeholder="あなたの名前" autocomplete="off" value="${esc(window._pjn||myName())}"${P.busy?" disabled":""}>${P.err?`<p class="aierr">${esc(P.err)}</p>`:""}<div class="aibtns"><button class="aib aibp" data-act="pjoinin"${P.busy||P.st==="locked"?" disabled":""}>${P.busy?"確認中…":"参加する"}</button></div></div></div>`;
  const chips=names.length?names.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" data-act="prejoin" data-v="${esc(n)}"${P.busy?" disabled":""}>${esc(String(n))}</button></span>`).join(""):`<span class="mut">${d?"まだ登録された参加者がいません":"読み込み中…"}</span>`;
  const tabs=`<div class="ptabs" style="margin:0 0 12px"><button class="sec${window._net?" ok":""}" data-act="onlrg">レギュ</button><button class="sec" data-act="onlhp">ヘルプ</button></div>`;
