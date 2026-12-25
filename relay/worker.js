@@ -73,7 +73,7 @@ async function online(p, b, env, J) {
     return J({ tok: await mkTok(id, adm), id, adm });
   }
   // ---- オンライン村(パスワード方式・ログイン不要) ----
-  const NOW = Date.now(), OLD = NOW - 30 * 60e3, END = "この村は終了しました（30分間つながっていませんでした）";
+  const NOW = Date.now(), HB_OFF = 2 * 60e3, OLD = NOW - 30 * 60e3, END = "この村は終了しました（ホストが閉じたか、30分間つながっていませんでした）";
   if (p === "/o/cfg") { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); return J({ gmreq: r && r.v === "1" ? 1 : 0 }); }
   if (p === "/o/new") {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
@@ -90,7 +90,7 @@ async function online(p, b, env, J) {
     return J({ code, hs });
   }
   if (p === "/o/list") {
-    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COALESCE(o.lk,0) AS lk, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD).all();
+    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COALESCE(o.lk,0) AS lk, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? AND (COALESCE(o.kd,'o')='v' OR o.t>?) GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD, NOW - HB_OFF).all();
     return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n, st: x.st, kd: x.kd, pb: x.pb ? 1 : 0, lk: x.lk ? 1 : 0 })) });
   }
   // 見るだけ(名前不要): ホスト名の村で公開中のレギュ・ログを返す
@@ -107,12 +107,13 @@ async function online(p, b, env, J) {
     if (!/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
     if (!name) return J({ error: { message: "名前を入れてください" } }, 400);
     if (pk.length > 1000) return J({ error: { message: "bad" } }, 400);
-    const rm = await db.prepare("SELECT code,st FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(await sha2("room:" + pw), OLD).first();
+    const rm = await db.prepare("SELECT code,st,kd,t FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(await sha2("room:" + pw), OLD).first();
     if (!rm) return J({ error: { message: "このパスワードの村はありません" } }, 404);
     const code = rm.code;
     if (await db.prepare("SELECT pid FROM mem WHERE code=? AND name=? AND pid<>?").bind(code, name, pid).first()) return J({ error: { message: "同じ名前の人がすでに参加しています" } }, 409);
     const me = await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) {
+      if ((rm.kd || "o") !== "v" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
       if (rm.st !== "open") return J({ error: { message: "この村は参加を締め切っています" } }, 409);
       const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
       if (c.n >= 40) return J({ error: { message: "参加者が多すぎます" } }, 409);
@@ -122,7 +123,7 @@ async function online(p, b, env, J) {
   }
   if (p === "/o/pme" || p === "/o/pleave" || p === "/o/pact") {
     const code = String(b.code || ""), pid = String(b.pid || "");
-    const rm = await db.prepare("SELECT st,pub,rev,t FROM orooms WHERE code=?").bind(code).first();
+    const rm = await db.prepare("SELECT st,pub,rev,t,COALESCE(kd,'o') AS kd FROM orooms WHERE code=?").bind(code).first();
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
     if (p === "/o/pleave") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, pid).run(); return J({ ok: true }); }
     if (p === "/o/pact") { const a = JSON.stringify(b.a || null); if (a.length > 20000) return J({ error: { message: "bad" } }, 413); await db.prepare("UPDATE mem SET act=?, ls=? WHERE code=? AND pid=?").bind(a, NOW, code, pid).run(); return J({ ok: true }); }
@@ -131,7 +132,7 @@ async function online(p, b, env, J) {
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
     const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
