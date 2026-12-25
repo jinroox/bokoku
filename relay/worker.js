@@ -4,8 +4,6 @@
 let SECRET = "", ADMIN_ID = "", ADMIN_KEY = "";
 const OK_ORIGIN = /^(https:\/\/[a-z0-9-]+\.github\.io|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
 const G = "https://generativelanguage.googleapis.com/v1beta/";
-// 集計(管理画面の「中継サーバーのアクセス数」)用。CF_TOKEN は Cloudflare の変数(シークレット)に置く。
-const CF_ACC = "8bdd2b7da5ee03992ca0c9b0c2bcf392", CF_DB = "49099083-437c-4219-ab4d-ae959d88cbf0", CF_SCRIPT = "jinro-ai";
 
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const ub64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -32,6 +30,50 @@ const sign = async m => b64u(await crypto.subtle.sign("HMAC", await hk(), new Te
 const sha2 = async m => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m)));
 async function mkTok(id, adm) { const exp = Date.now() + 1000 * 60 * 60 * 24 * 30, p = id + "." + (adm ? 1 : 0) + "." + exp; return p + "." + await sign(p); }
 async function chkTok(t) { const a = String(t || "").split("."); if (a.length !== 4) return null; const p = a.slice(0, 3).join("."); if (await sign(p) !== a[3] || +a[2] < Date.now()) return null; return { id: a[0], adm: a[1] === "1" }; }
+// ===== 使用量の数え方(中継が自分で数える。Cloudflareの無料枠を超える前に止めるため) =====
+// 1日の無料枠(公式ページ 2026-12-25 確認): リクエスト10万・D1読み取り500万行・D1書き込み10万行(UTC0時にリセット)
+const LIM = { req: 100000, rr: 5000000, rw: 100000 };
+const STOP_NEW = 0.7, STOP_ALL = 0.92; // 割合: 70%で新しい村・参加を止める / 92%で進行中以外を止める
+let _pend = { req: 0, rr: 0, rw: 0 }, _known = null, _knownDay = "", _lastFlush = 0;
+const dayUTC = () => new Date().toISOString().slice(0, 10);
+const nextResetISO = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString(); };
+// D1 の読み書きを数える薄い包み(呼び出しの書き方は変えない)
+function mDB(raw) {
+  const wrap = s => ({
+    _s: s,
+    bind: (...a) => wrap(s.bind(...a)),
+    first: async () => { const r = await s.all(); _pend.rr += (r.meta && r.meta.rows_read) || 0; return (r.results || [])[0] || null; },
+    all: async () => { const r = await s.all(); _pend.rr += (r.meta && r.meta.rows_read) || 0; return r; },
+    run: async () => { const r = await s.run(); _pend.rr += (r.meta && r.meta.rows_read) || 0; _pend.rw += (r.meta && (r.meta.rows_written || r.meta.changes)) || 0; return r; },
+  });
+  return {
+    prepare: sql => wrap(raw.prepare(sql)),
+    batch: async arr => { const out = await raw.batch(arr.map(x => x._s || x)); for (const r of out) { _pend.rr += (r.meta && r.meta.rows_read) || 0; _pend.rw += (r.meta && (r.meta.rows_written || r.meta.changes)) || 0; } return out; },
+  };
+}
+// 数えた分を1分に1回だけ D1 へ書く(書き込みを増やさないため)
+async function flushUse(raw, force) {
+  const now = Date.now(), day = dayUTC();
+  if (!force && now - _lastFlush < 60000 && _pend.req < 500) return;
+  if (!_pend.req && !_pend.rr && !_pend.rw) { _lastFlush = now; return; }
+  const q = _pend; _pend = { req: 0, rr: 0, rw: 0 }; _lastFlush = now;
+  try {
+    const out = await raw.batch([
+      raw.prepare("INSERT INTO usage(day,req,rr,rw) VALUES(?,?,?,?) ON CONFLICT(day) DO UPDATE SET req=req+excluded.req, rr=rr+excluded.rr, rw=rw+excluded.rw").bind(day, q.req, q.rr, q.rw),
+      raw.prepare("SELECT req,rr,rw FROM usage WHERE day=?").bind(day)]);
+    _known = (out[1].results || [])[0] || { req: 0, rr: 0, rw: 0 }; _knownDay = day;
+  } catch (e) { _pend = { req: _pend.req + q.req, rr: _pend.rr + q.rr, rw: _pend.rw + q.rw }; }
+}
+// 0=通常 / 1=新しい村・参加を止める / 2=進行中以外を止める
+function stageNow() {
+  const k = _knownDay === dayUTC() && _known ? _known : { req: 0, rr: 0, rw: 0 };
+  const r = Math.max((k.req + _pend.req) / LIM.req, (k.rr + _pend.rr) / LIM.rr, (k.rw + _pend.rw) / LIM.rw);
+  return r >= STOP_ALL ? 2 : r >= STOP_NEW ? 1 : 0;
+}
+const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
+const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
+const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
+
 async function DB(env) {
   if (!env || !env.DB) throw new Error("データベース(D1)が未設定です");
   if (!_dbOk) {
@@ -41,7 +83,8 @@ async function DB(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS mem(code TEXT, pid TEXT, name TEXT, pk TEXT, card TEXT, t INTEGER, PRIMARY KEY(code,pid))"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS fails(id TEXT PRIMARY KEY, n INTEGER, t INTEGER)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")]);
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS usage(day TEXT PRIMARY KEY, req INTEGER, rr INTEGER, rw INTEGER)")]);
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
@@ -52,7 +95,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN lk INTEGER").run(); } catch (e) {}
     _dbOk = 1;
   }
-  return env.DB;
+  return mDB(env.DB);
 }
 async function online(p, b, env, J) {
   const db = await DB(env);
@@ -207,28 +250,12 @@ async function online(p, b, env, J) {
     if (!u.adm) return J({ error: { message: "権限がありません" } }, 403);
     if (p === "/o/adm/list") { const r = await db.prepare("SELECT id,t FROM gms ORDER BY t DESC").all(); return J({ items: r.results || [] }); }
     if (p === "/o/adm/stat") {
-      // 読み取りだけ(書き込みは増やさない)。Cloudflareの分析APIから、今日・今月・直近14日の数を返す。
-      if (!env.CF_TOKEN) return J({ error: { message: "集計の鍵(CF_TOKEN)が未設定です" } }, 503);
-      const now = new Date(), ymd = d => d.toISOString().slice(0, 10);
-      const d0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const s14 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 13 * 864e5);
-      const from = s14 < d0 ? s14 : d0;
-      const q = "query($acc:String!,$s:Time!,$e:Time!,$ds:Date!,$de:Date!,$sn:String!,$db:String!){viewer{accounts(filter:{accountTag:$acc}){" +
-        "w:workersInvocationsAdaptive(limit:5000,filter:{scriptName:$sn,datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{datetimeHour}}" +
-        "d:d1AnalyticsAdaptiveGroups(limit:1000,filter:{databaseId:$db,date_geq:$ds,date_leq:$de}){sum{rowsRead rowsWritten} dimensions{date}}}}}";
-      const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { Authorization: "Bearer " + env.CF_TOKEN, "Content-Type": "application/json" },
-        body: JSON.stringify({ query: q, variables: { acc: CF_ACC, s: from.toISOString(), e: now.toISOString(), ds: ymd(from), de: ymd(now), sn: CF_SCRIPT, db: CF_DB } }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || j.errors) return J({ error: { message: "Cloudflareの集計を読めませんでした" } }, 502);
-      const A = (j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0]) || {};
-      const days = {}, ensure = k => days[k] || (days[k] = { d: k, req: 0, err: 0, rr: 0, rw: 0 });
-      for (const x of A.w || []) { const e = ensure(String(x.dimensions.datetimeHour).slice(0, 10)); e.req += x.sum.requests; e.err += x.sum.errors; }
-      for (const x of A.d || []) { const e = ensure(x.dimensions.date); e.rr += x.sum.rowsRead; e.rw += x.sum.rowsWritten; }
-      const L = Object.values(days).sort((a, b) => (a.d < b.d ? 1 : -1));
-      const tot = (arr, f) => arr.reduce((a, x) => a + x[f], 0);
-      const T = ymd(now), M = ymd(d0), L14 = L.filter(x => x.d >= ymd(s14));
-      const pick = arr => ({ req: tot(arr, "req"), rr: tot(arr, "rr"), rw: tot(arr, "rw") });
-      return J({ at: now.toISOString(), today: pick(L.filter(x => x.d === T)), month: pick(L.filter(x => x.d >= M)), days: L14 });
+      // 中継が数えた値を返す(Cloudflareの鍵は使わない)。未反映の分も含めるため、先に書き出す。
+      await flushUse(env.DB, true);
+      const r = await db.prepare("SELECT day,req,rr,rw FROM usage ORDER BY day DESC LIMIT 62").all();
+      const L = r.results || [], T = dayUTC(), M = T.slice(0, 8) + "01";
+      const pick = arr => ({ req: arr.reduce((a, x) => a + x.req, 0), rr: arr.reduce((a, x) => a + x.rr, 0), rw: arr.reduce((a, x) => a + x.rw, 0) });
+      return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM });
     }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
@@ -283,7 +310,9 @@ export default {
     const o = req.headers.get("Origin") || "";
     const ok = OK_ORIGIN.test(o);
     const H = { "Access-Control-Allow-Origin": ok ? o : "null", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin", "Content-Type": "application/json" };
-    const J = (x, s = 200) => new Response(JSON.stringify(x), { status: s, headers: H });
+    let lim = null;
+    const J = (x, s = 200) => new Response(JSON.stringify(lim ? Object.assign({ lim }, x) : x), { status: s, headers: H });
+    _pend.req += 1;
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
     if (req.method === "GET") return J({ ok: true, app: "jinro-ai" });
     if (!ok) return J({ error: { message: "このページからは使えません" } }, 403);
@@ -291,6 +320,13 @@ export default {
     let b;
     try { b = await req.json(); } catch (e) { return J({ error: { message: "bad request" } }, 400); }
     const p = new URL(req.url).pathname;
+    if (env && env.DB) await flushUse(env.DB, false);
+    const st = stageNow();
+    if (st && (st === 2 ? !KEEP2.test(p) : STOP1.includes(p))) {
+      lim = { st, msg: STOP_MSG[st], until: nextResetISO() };
+      return J({ error: { message: STOP_MSG[st], code: "paused" } }, 503);
+    }
+    if (st) lim = { st, msg: STOP_MSG[st], until: nextResetISO() };
 
     if (p === "/seal") {
       const key = String(b.key || "").trim();
