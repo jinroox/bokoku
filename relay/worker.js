@@ -85,6 +85,7 @@ async function chargeCall(db, code, minutes) {
   return mb;
 }
 const ONL_MAX = 13; // オンライン人狼の上限(ホスト含む)
+const GM_MAX = 40; // GMのいる村（各自で登録・事前登録）の上限。オンラインだけ13人
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
 const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
@@ -185,9 +186,10 @@ async function online(p, b, env, J) {
       if ((rm.kd || "o") !== "v" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
       if (rm.st !== "open" && !(rm.st === "draft" && hostOk)) return J({ error: { message: "この村は参加を締め切っています" } }, 409);
       // 人数の上限(13人・ホスト含む)。数えると入れるを1文で行い、同時に入っても超えないようにする
-      const ins = await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) SELECT ?,?,?,?,NULL,?,? WHERE (SELECT COUNT(*) FROM mem WHERE code=?) < ? AND NOT EXISTS (SELECT 1 FROM mem WHERE code=? AND pid=?)").bind(code, pid, name, pk, NOW, NOW, code, rm.cap || ONL_MAX, code, pid).run();
+      const limOf = rm.cap || ((rm.kd || "o") === "o" ? ONL_MAX : GM_MAX); // 募集人数があればそれ。無ければオンラインは13人、GMのいる村は40人
+      const ins = await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) SELECT ?,?,?,?,NULL,?,? WHERE (SELECT COUNT(*) FROM mem WHERE code=?) < ? AND NOT EXISTS (SELECT 1 FROM mem WHERE code=? AND pid=?)").bind(code, pid, name, pk, NOW, NOW, code, limOf, code, pid).run();
       if (!ins.meta || !ins.meta.changes) {
-        if (!(await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first())) return J({ error: { message: "満員です（募集は" + (rm.cap || ONL_MAX) + "人までです）" } }, 409);
+        if (!(await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first())) return J({ error: { message: "満員です（募集は" + limOf + "人までです）" } }, 409);
       }
       return J({ code });
     }
