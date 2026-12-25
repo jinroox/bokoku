@@ -88,7 +88,7 @@ async function online(p, b, env, J) {
     return J({ code, hs });
   }
   if (p === "/o/list") {
-    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COALESCE(o.lk,0) AS lk, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? AND (COALESCE(o.kd,'o')<>'o' OR o.t>?) GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD, NOW - HB_OFF).all();
+    const r = await db.prepare("SELECT o.nm AS nm, o.st AS st, COALESCE(o.kd,'o') AS kd, (o.pub IS NOT NULL) AS pb, COALESCE(o.lk,0) AS lk, COUNT(m.pid) AS n FROM orooms o LEFT JOIN mem m ON m.code=o.code WHERE (o.st='open' OR o.pub IS NOT NULL) AND o.st<>'closed' AND o.nm IS NOT NULL AND o.t>? AND (COALESCE(o.kd,'o')='v' OR o.t>?) GROUP BY o.code ORDER BY o.t DESC LIMIT 50").bind(OLD, NOW - HB_OFF).all();
     return J({ items: (r.results || []).map(x => ({ nm: x.nm, n: x.n, st: x.st, kd: x.kd, pb: x.pb ? 1 : 0, lk: x.lk ? 1 : 0 })) });
   }
   // 見るだけ(名前不要): ホスト名の村で公開中のレギュ・ログを返す
@@ -111,7 +111,7 @@ async function online(p, b, env, J) {
     if (await db.prepare("SELECT pid FROM mem WHERE code=? AND name=? AND pid<>?").bind(code, name, pid).first()) return J({ error: { message: "同じ名前の人がすでに参加しています" } }, 409);
     const me = await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) {
-      if ((rm.kd || "o") === "o" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
+      if ((rm.kd || "o") !== "v" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
       if (rm.st !== "open") return J({ error: { message: "この村は参加を締め切っています" } }, 409);
       const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
       if (c.n >= 40) return J({ error: { message: "参加者が多すぎます" } }, 409);
