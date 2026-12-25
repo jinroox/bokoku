@@ -205,7 +205,7 @@ async function online(p, b, env, J) {
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
     const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+    return J({ now: Date.now(), st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
@@ -269,7 +269,7 @@ async function online(p, b, env, J) {
       const pub = JSON.stringify(b.pub || null); if (pub.length > 200000) return J({ error: { message: "データが大きすぎます" } }, 413);
       const st = [db.prepare("UPDATE orooms SET pub=?, rev=rev+1, t=?" + (b.start ? ", st='started'" : "") + " WHERE code=?").bind(pub, Date.now(), code)];
       for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); }
-      await db.batch(st); return J({ ok: true });
+      await db.batch(st); return J({ ok: true, now: Date.now() });
     }
     return J({ error: { message: "not found" } }, 404);
   }
