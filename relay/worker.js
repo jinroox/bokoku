@@ -85,6 +85,7 @@ async function chargeCall(db, code, minutes) {
   return mb;
 }
 const ONL_MAX = 13; // オンライン人狼の上限(ホスト含む)
+const GM_MAX = 40; // GMのいる村（各自で登録・事前登録）の上限。オンラインだけ13人
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
 const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
@@ -143,10 +144,11 @@ async function online(p, b, env, J) {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
     const pw = String(b.pw || "").trim();
     if (pw.length < 4 || pw.length > 60) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
-    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<?)").bind(OLD).run();
-    await db.prepare("DELETE FROM orooms WHERE t<?").bind(OLD).run();
+    // 決着した村は7日間残す（閉じた後・自動終了後に読めるように）。それ以外は30分で消す
+    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<? AND NOT (pub LIKE '%\"e\":%' AND t>?))").bind(OLD, NOW - 7 * 24 * 3600e3).run();
+    await db.prepare("DELETE FROM orooms WHERE t<? AND NOT (pub LIKE '%\"e\":%' AND t>?)").bind(OLD, NOW - 7 * 24 * 3600e3).run();
     const pwh = await sha2("room:" + pw);
-    if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
+    if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(pwh, OLD).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
     const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
     const nm = String(b.nm || "").trim().slice(0, 12) || null, kd = ["v", "s", "o"].includes(b.kd) ? b.kd : "o", lk = b.lk ? 1 : 0;
     if (nm && await db.prepare("SELECT code FROM orooms WHERE nm=? AND st<>'closed' AND t>?").bind(nm, OLD).first()) return J({ error: { message: "この名前は他の村で使われています。別の名前にしてください" } }, 409);
@@ -167,6 +169,24 @@ async function online(p, b, env, J) {
     if (!rm) return J({ error: { message: "その村は見つかりませんでした（終了したか、30分間つながっていません）" } }, 404);
     return J({ st: rm.st, rev: rm.rev, nm: rm.nm, pub: rm.pub });
   }
+  // 閉じた後の受け取り: 閉じた村に入っていた人(pid)だけ、閉じてから24時間以内・決着済みの村のデータを1回読める
+  if (p === "/o/closed") {
+    // 決着した村だけ、閉じた後（または30分つながらず自動で終わった後）7日間、読める。決着せずに閉じた村は読めない
+    // 読めるのは、村に入っていた人(pid)と、村のパスワードを知っている人(見るだけ)。一覧には出さない
+    const code = String(b.code || ""), pid = String(b.pid || ""), pw = String(b.pw || "").trim();
+    const LIM = NOW - 7 * 24 * 3600e3;
+    let rm = null;
+    if (pw) {
+      if (pw.length < 4 || pw.length > 60) return J({ error: { message: "bad" } }, 400);
+      rm = await db.prepare("SELECT pub FROM orooms WHERE pwh=? AND (st='closed' OR t<?) AND t>? AND pub LIKE '%\"e\":%' ORDER BY t DESC LIMIT 1").bind(await sha2("room:" + pw), OLD, LIM).first();
+    } else {
+      if (!/^[A-Za-z0-9_-]{6,40}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
+      rm = await db.prepare("SELECT o.pub AS pub FROM orooms o JOIN mem m ON m.code=o.code WHERE o.code=? AND m.pid=? AND (o.st='closed' OR o.t<?) AND o.t>? AND o.pub LIKE '%\"e\":%'").bind(code, pid, OLD, LIM).first();
+    }
+    let d = null; try { d = rm && rm.pub ? JSON.parse(rm.pub) : null; } catch (e) { d = null; }
+    if (!d || !d.e) return J({ error: { message: END } }, 404);
+    return J({ pub: JSON.stringify(d) });
+  }
   if (p === "/o/pjoin") {
     const pw = String(b.pw || "").trim(), pid = String(b.pid || ""), name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
     if (!pw) return J({ error: { message: "パスワードを入れてください" } }, 400);
@@ -185,9 +205,10 @@ async function online(p, b, env, J) {
       if ((rm.kd || "o") !== "v" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
       if (rm.st !== "open" && !(rm.st === "draft" && hostOk)) return J({ error: { message: "この村は参加を締め切っています" } }, 409);
       // 人数の上限(13人・ホスト含む)。数えると入れるを1文で行い、同時に入っても超えないようにする
-      const ins = await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) SELECT ?,?,?,?,NULL,?,? WHERE (SELECT COUNT(*) FROM mem WHERE code=?) < ? AND NOT EXISTS (SELECT 1 FROM mem WHERE code=? AND pid=?)").bind(code, pid, name, pk, NOW, NOW, code, rm.cap || ONL_MAX, code, pid).run();
+      const limOf = rm.cap || ((rm.kd || "o") === "o" ? ONL_MAX : GM_MAX); // 募集人数があればそれ。無ければオンラインは13人、GMのいる村は40人
+      const ins = await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) SELECT ?,?,?,?,NULL,?,? WHERE (SELECT COUNT(*) FROM mem WHERE code=?) < ? AND NOT EXISTS (SELECT 1 FROM mem WHERE code=? AND pid=?)").bind(code, pid, name, pk, NOW, NOW, code, limOf, code, pid).run();
       if (!ins.meta || !ins.meta.changes) {
-        if (!(await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first())) return J({ error: { message: "満員です（募集は" + (rm.cap || ONL_MAX) + "人までです）" } }, 409);
+        if (!(await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first())) return J({ error: { message: "満員です（募集は" + limOf + "人までです）" } }, 409);
       }
       return J({ code });
     }
@@ -250,7 +271,7 @@ async function online(p, b, env, J) {
     const touch = db.prepare("UPDATE orooms SET t=? WHERE code=? AND t<?").bind(NOW, code, NOW - 60e3);
     if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk,act FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
     if (p === "/o/h/cards") { const st = []; for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); } if (st.length) await db.batch(st); await touch.run(); return J({ ok: true }); }
-    if (p === "/o/h/st") { const st = String(b.st || ""); if (!["open", "closed", "locked"].includes(st)) return J({ error: { message: "bad" } }, 400); await db.prepare("UPDATE orooms SET st=?, rev=rev+1, t=? WHERE code=?").bind(st, Date.now(), code).run(); if (st === "closed") await db.prepare("DELETE FROM mem WHERE code=?").bind(code).run(); return J({ ok: true }); }
+    if (p === "/o/h/st") { const st = String(b.st || ""); if (!["open", "closed", "locked"].includes(st)) return J({ error: { message: "bad" } }, 400); await db.prepare("UPDATE orooms SET st=?, rev=rev+1, t=? WHERE code=?").bind(st, Date.now(), code).run(); return J({ ok: true }); }
     if (p === "/o/h/reg") {
       // 募集人数とレギュ名を決める。open=1 で非公開(draft)から公開する。人数は今の参加者以上・13人まで
       const cap = Math.floor(+b.cap || 0), rn = String(b.rn || "").trim().slice(0, 20) || null;
