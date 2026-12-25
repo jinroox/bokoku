@@ -54,7 +54,8 @@ function mDB(raw) {
 // 数えた分を1分に1回だけ D1 へ書く(書き込みを増やさないため)
 async function flushUse(raw, force) {
   const now = Date.now(), day = dayUTC();
-  if (!force && now - _lastFlush < 60000 && _pend.req < 500) return;
+  // 入れ替わりで失う分を小さくするため、100件か、読み取り5万行か、書き込み5千行で早めに書く
+  if (!force && now - _lastFlush < 60000 && _pend.req < 100 && _pend.rr < 50000 && _pend.rw < 5000) return;
   if (!_pend.req && !_pend.rr && !_pend.rw) { _lastFlush = now; return; }
   const q = _pend; _pend = { req: 0, rr: 0, rw: 0 }; _lastFlush = now;
   try {
