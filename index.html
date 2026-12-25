@@ -2128,10 +2128,10 @@ async function voStart(){if(VO.on||!pRoom()||!AIRELAY||LAN)return;VO.on=1;VO.err
  const pc=VO.pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.cloudflare.com:3478"}],bundlePolicy:"max-bundle"});
  pc.ontrack=ev=>{const mid=ev.transceiver&&ev.transceiver.mid,who=Object.keys(VO.pulled).find(k=>VO.pulled[k].mid===mid),st=new MediaStream([ev.track]),a=document.createElement("audio");a.autoplay=true;a.setAttribute("playsinline","");a.srcObject=st;voBox().appendChild(a);a.play().catch(()=>{VO.needTap=1;voUi()});if(who){VO.pulled[who].el=a;voMeter(who,st)}};
  pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==="failed"){VO.err="通話が切れました。もう一度つなぎ直してください。";voStop();voUi()}};
- await voQ(async()=>{const j=await voApi("new");VO.sid=j.sid;const tr=pc.addTransceiver(VO.mic.getAudioTracks()[0],{direction:"sendonly"});await pc.setLocalDescription(await pc.createOffer());
+ await voQ(async()=>{const j=await voApi("new");VO.sid=j.sid;clearInterval(VO.hb);VO.hb=setInterval(()=>{if(VO.sid)voApi("beat",{sid:VO.sid}).catch(()=>{})},300000);const tr=pc.addTransceiver(VO.mic.getAudioTracks()[0],{direction:"sendonly"});await pc.setLocalDescription(await pc.createOffer());
   const r=await voApi("tracks",{sid:VO.sid,body:{sessionDescription:{sdp:pc.localDescription.sdp,type:"offer"},tracks:[{location:"local",mid:tr.mid,trackName:"mic"}]}});if(r.errorCode)throw new Error(r.errorDescription||r.errorCode);await pc.setRemoteDescription(r.sessionDescription);VO.st="通話中";VO.mute=0});
  if(!VO.sid){voStop();return}voUi();voSync()}
-function voStop(){try{VO.pc&&VO.pc.close()}catch(e){}try{VO.mic&&VO.mic.getTracks().forEach(t=>t.stop())}catch(e){}const b=document.getElementById("voaud");if(b)b.innerHTML="";Object.assign(VO,{on:0,st:"",sid:"",pc:null,mic:null,mute:0,pulled:{},lv:{},needTap:0});voUi()}
+function voStop(){clearInterval(VO.hb);try{VO.pc&&VO.pc.close()}catch(e){}try{VO.mic&&VO.mic.getTracks().forEach(t=>t.stop())}catch(e){}const b=document.getElementById("voaud");if(b)b.innerHTML="";Object.assign(VO,{on:0,st:"",sid:"",pc:null,mic:null,mute:0,pulled:{},lv:{},needTap:0});voUi()}
 function voSync(){const j=window._prs,r=pRoom();if(!VO.on||!VO.sid||!j||!j.vc||!r)return;const want={};j.vc.forEach(x=>{if(x.n!==r.name)want[x.n]=x.s});
  const add=Object.keys(want).filter(n=>!VO.pulled[n]||VO.pulled[n].sid!==want[n]),del=Object.keys(VO.pulled).filter(n=>!want[n]||VO.pulled[n].sid!==want[n]);
  if(!add.length&&!del.length)return;

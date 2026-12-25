@@ -74,6 +74,16 @@ function stageNow() {
 // 通話(Cloudflare Realtime の SFU)の送信量の見積もり。送信は Cloudflare から出た分だけ課金(1,000GB/月まで無料・超過は$0.05/GB)。
 // 1人の送信(48kbps・1時間)は、受け取る相手1人あたり 21.6MB。新しい通話の開始のとき、1時間分を多めに見積もって月の合計に足す。
 const CALL_MB_PER_OTHER_HOUR = 21.6, CALL_CAP_MB = 800000; // 800GB で新しい通話を止める(1,000GBの手前、TURNや見積もりのずれの分を残す)
+// 請求の区切りは毎月7日(契約画面の更新日 2027-01-07 から)。UTC7日0時＝日本時間7日9時。
+const callCycleStart = (d = new Date()) => { const y = d.getUTCFullYear(), m = d.getUTCMonth(); return new Date(Date.UTC(y, d.getUTCDate() >= 7 ? m : m - 1, 7)).toISOString().slice(0, 10); };
+const callNextReset = (d = new Date()) => { const y = d.getUTCFullYear(), m = d.getUTCMonth(); return new Date(Date.UTC(y, d.getUTCDate() >= 7 ? m + 1 : m, 7)).toISOString(); };
+// 通話の送信量を、人数と分から足す(村の人数-1 人ぶん・分単位)
+async function chargeCall(db, code, minutes) {
+  const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
+  const others = Math.max(1, Math.min(40, (c ? c.n : 2)) - 1), mb = others * CALL_MB_PER_OTHER_HOUR * minutes / 60;
+  await db.prepare("INSERT INTO calluse(ym,mb) VALUES(?,?) ON CONFLICT(ym) DO UPDATE SET mb=mb+excluded.mb").bind(callCycleStart(), mb).run();
+  return mb;
+}
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
 const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
@@ -192,14 +202,18 @@ async function online(p, b, env, J) {
     if (!me) return J({ error: { message: "この村に参加していません" } }, 403);
     if (op === "mute") { await db.prepare("UPDATE mem SET mu=? WHERE code=? AND pid=?").bind(b.m ? 1 : 0, code, pid).run(); return J({ ok: true }); }
     const RT = "https://rtc.live.cloudflare.com/v1/apps/" + env.RT_APP + "/sessions/", H = { Authorization: "Bearer " + env.RT_KEY, "Content-Type": "application/json" };
+    if (op === "beat") {
+      // 通話が続いている間、5分ごとに送られる。見積もりを足すだけ(止めない)
+      const sid = String(b.sid || "");
+      if (!sid || sid !== me.rs) return J({ error: { message: "通話の接続が切れました" } }, 409);
+      await chargeCall(db, code, 5);
+      return J({ ok: true });
+    }
     if (op === "new") {
       // 月の見積もりが上限に近ければ、新しい通話だけ断る(村・進行・既存の通話は続く)
-      const cnt = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
-      const others = Math.max(1, Math.min(40, (cnt ? cnt.n : 2)) - 1);
-      const mb = others * CALL_MB_PER_OTHER_HOUR, ym = new Date().toISOString().slice(0, 7);
-      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(ym).first();
-      if ((cu ? cu.mb : 0) + mb > CALL_CAP_MB) return J({ error: { message: "今月の通話の上限に近いため、いまは新しい通話を始められません。村のゲームはそのまま続けられます。来月1日（日本時間）に再開します。" } }, 503);
-      await db.prepare("INSERT INTO calluse(ym,mb) VALUES(?,?) ON CONFLICT(ym) DO UPDATE SET mb=mb+excluded.mb").bind(ym, mb).run();
+      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(callCycleStart()).first();
+      if ((cu ? cu.mb : 0) >= CALL_CAP_MB) return J({ error: { message: "今月の通話の上限に近いため、いまは新しい通話を始められません。村のゲームはそのまま続けられます。毎月7日（日本時間9時）に再開します。" } }, 503);
+      await chargeCall(db, code, 5); // 最初の5分。続きは beat で足す
       const r = await fetch(RT + "new", { method: "POST", headers: H }), j = await r.json();
       if (!j.sessionId) return J({ error: { message: "通話を始められませんでした" } }, 502);
       await db.prepare("UPDATE mem SET rs=?, mu=0 WHERE code=? AND pid=?").bind(j.sessionId, code, pid).run();
@@ -267,8 +281,8 @@ async function online(p, b, env, J) {
       const r = await db.prepare("SELECT day,req,rr,rw FROM usage ORDER BY day DESC LIMIT 62").all();
       const L = r.results || [], T = dayUTC(), M = T.slice(0, 8) + "01";
       const pick = arr => ({ req: arr.reduce((a, x) => a + x.req, 0), rr: arr.reduce((a, x) => a + x.rr, 0), rw: arr.reduce((a, x) => a + x.rw, 0) });
-      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(T.slice(0, 7)).first();
-      return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM, call: { mb: cu ? cu.mb : 0, cap: CALL_CAP_MB } });
+      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(callCycleStart()).first();
+      return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM, call: { mb: cu ? cu.mb : 0, cap: CALL_CAP_MB, from: callCycleStart(), next: callNextReset() } });
     }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
