@@ -144,10 +144,11 @@ async function online(p, b, env, J) {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
     const pw = String(b.pw || "").trim();
     if (pw.length < 4 || pw.length > 60) return J({ error: { message: "パスワードは4〜20文字にしてください" } }, 400);
-    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<?)").bind(OLD).run();
-    await db.prepare("DELETE FROM orooms WHERE t<?").bind(OLD).run();
+    // 決着した村は7日間残す（閉じた後・自動終了後に読めるように）。それ以外は30分で消す
+    await db.prepare("DELETE FROM mem WHERE code IN (SELECT code FROM orooms WHERE t<? AND NOT (pub LIKE '%\"e\":%' AND t>?))").bind(OLD, NOW - 7 * 24 * 3600e3).run();
+    await db.prepare("DELETE FROM orooms WHERE t<? AND NOT (pub LIKE '%\"e\":%' AND t>?)").bind(OLD, NOW - 7 * 24 * 3600e3).run();
     const pwh = await sha2("room:" + pw);
-    if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed'").bind(pwh).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
+    if (await db.prepare("SELECT code FROM orooms WHERE pwh=? AND st<>'closed' AND t>?").bind(pwh, OLD).first()) return J({ error: { message: "このパスワードは他の村で使われています。別のパスワードにしてください" } }, 409);
     const code = b64u(crypto.getRandomValues(new Uint8Array(9))), hs = b64u(crypto.getRandomValues(new Uint8Array(18)));
     const nm = String(b.nm || "").trim().slice(0, 12) || null, kd = ["v", "s", "o"].includes(b.kd) ? b.kd : "o", lk = b.lk ? 1 : 0;
     if (nm && await db.prepare("SELECT code FROM orooms WHERE nm=? AND st<>'closed' AND t>?").bind(nm, OLD).first()) return J({ error: { message: "この名前は他の村で使われています。別の名前にしてください" } }, 409);
@@ -170,9 +171,18 @@ async function online(p, b, env, J) {
   }
   // 閉じた後の受け取り: 閉じた村に入っていた人(pid)だけ、閉じてから24時間以内・決着済みの村のデータを1回読める
   if (p === "/o/closed") {
-    const code = String(b.code || ""), pid = String(b.pid || "");
-    if (!/^[A-Za-z0-9_-]{6,40}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
-    const rm = await db.prepare("SELECT o.pub AS pub FROM orooms o JOIN mem m ON m.code=o.code WHERE o.code=? AND m.pid=? AND o.st='closed' AND o.t>?").bind(code, pid, NOW - 24 * 3600e3).first();
+    // 決着した村だけ、閉じた後（または30分つながらず自動で終わった後）7日間、読める。決着せずに閉じた村は読めない
+    // 読めるのは、村に入っていた人(pid)と、村のパスワードを知っている人(見るだけ)。一覧には出さない
+    const code = String(b.code || ""), pid = String(b.pid || ""), pw = String(b.pw || "").trim();
+    const LIM = NOW - 7 * 24 * 3600e3;
+    let rm = null;
+    if (pw) {
+      if (pw.length < 4 || pw.length > 60) return J({ error: { message: "bad" } }, 400);
+      rm = await db.prepare("SELECT pub FROM orooms WHERE pwh=? AND (st='closed' OR t<?) AND t>? AND pub LIKE '%\"e\":%' ORDER BY t DESC LIMIT 1").bind(await sha2("room:" + pw), OLD, LIM).first();
+    } else {
+      if (!/^[A-Za-z0-9_-]{6,40}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
+      rm = await db.prepare("SELECT o.pub AS pub FROM orooms o JOIN mem m ON m.code=o.code WHERE o.code=? AND m.pid=? AND (o.st='closed' OR o.t<?) AND o.t>? AND o.pub LIKE '%\"e\":%'").bind(code, pid, OLD, LIM).first();
+    }
     let d = null; try { d = rm && rm.pub ? JSON.parse(rm.pub) : null; } catch (e) { d = null; }
     if (!d || !d.e) return J({ error: { message: END } }, 404);
     return J({ pub: JSON.stringify(d) });
