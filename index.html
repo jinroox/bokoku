@@ -1341,7 +1341,7 @@ const RL=`人狼|0||夜、人狼仲間と共に1人を襲撃し咬殺。
 大予言者|4|CH|事前に能力を選び、偶数日に使用 1.慧眼：指定先の両隣を含む3人中の狼数を知る 2.千里眼：自身から指定先までの狼数を知る。
 大賢者|4|CH|事前に能力を選ぶ 1.諦観:夜、1人を透視し役職を知る 2.大観:夜、2人を透視し人狼か否かを知る。
 伝令|4||夜、占(または霊)結果を知る。
-長老|4|i1|夜、3人以上横並びの村人が何組か知る。1/3(GMとじゃんけん)で老衰し、死に際に後任を選ぶ。
+長老|4|i1|夜、ちょうど3人横並びの村人が何組か知る。1/3(GMとじゃんけん)で老衰し、死に際に後任を選ぶ。
 マッチ売り|4|i1|夜、任意で誰が村人陣営かを知る。3回能力を使用した後の朝、議論開始30秒で死亡。
 シスター|4||夜、両隣が同陣営同士かの神託を得る。
 マザー|4|i2|夜、2人指定し同陣営かの神託を得る。
@@ -2412,7 +2412,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612260733";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612252304";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -3016,11 +3016,11 @@ const hmF=t=>/^人間。/.test(String(t||""))?"人間。":"",hmS=t=>String(t||""
 const dotE=t=>{t=String(t||"");return t&&!/[。！？!?●○〇]$/.test(t)?t+"。":t};
 const AKR=S1("盗賊 山賊 海賊"),rtx=r=>{let t=R[r]?R[r].t:"";if(r==="賞金稼ぎ")t=t.replace("賞金首3人","賞金首"+needOf(r)+"人");if(!AKR.has(r)||!(S.sel&&S.sel["悪党"]>0))return t;const a=R["悪党"].t,m=new RegExp(r+"[:：](.*?)(?=(?:盗賊|山賊|海賊|勝利条件)[:：]|$)").exec(a),w=/勝利条件[:：][^。]*/.exec(a),pf=a.split(/(?:盗賊|山賊|海賊|勝利条件)[:：]/)[0];return m?pf+m[1]+(w?w[0]:""):t};
 const camp=x=>{const r=PS()[x].role,f=R[r].f;return f==="t"||f==="x"||f==="f"||EX.has(r)?r:f};
-function runs(){const a=al(),n=a.length,v=a.map(i=>PS()[i].role==="村人"),s=v.findIndex(x=>!x);if(s<0)return n>=3?1:0;let c=0,l=0;for(let k=1;k<=n;k++){if(v[(s+k)%n])l++;else{if(l>=3)c++;l=0}}return c}
+function runs(){const a=al(),n=a.length,v=a.map(i=>PS()[i].role==="村人"),s=v.findIndex(x=>!x);if(s<0)return n===3?1:0;let c=0,l=0;for(let k=1;k<=n;k++){if(v[(s+k)%n])l++;else{if(l===3)c++;l=0}}return c}
 function auto(p,i){const r=p.role,L=nb(i);
  if(r==="シスター")return L.length===2?(camp(L[0])===camp(L[1])?"両隣は同陣営です":"両隣は同陣営ではありません"):"両隣が成立しません";
  if(r==="寿狼")return "両隣に村役職: "+(L.some(x=>R[PS()[x].role].f==="v"&&PS()[x].role!=="村人")?"あり":"なし");
- if(r==="長老")return "3人以上横並びの[村人]: "+runs()+"組";return ""}
+ if(r==="長老")return "3人横並びの[村人]: "+runs()+"組";return ""}
 function setWhite(){const pt=ppT();PS().forEach(p=>{if(p.role==="虚言者"&&p.alive){const pz=PS().indexOf(p)===pt,c=al().filter(j=>PS()[j]!==p&&(pz?!isWolf(PS()[j]):isWolf(PS()[j]))),n=Math.min(liarN(),al().filter(j=>PS()[j]!==p&&isWolf(PS()[j])).length,c.length);p.lw=[];if(pz)c.sort(()=>Math.random()-.5);c.sort((x,y)=>(PS()[x].star||9)-(PS()[y].star||9));for(let k=0;k<n;k++)p.lw.push(c.shift());if(p.lw.length)lg("虚言者の人狼通知→"+p.lw.map(j=>nm(j)).join("・"))}});PS().filter(p=>p.alive&&isFort(p)).forEach(p=>{p.wh=[];if(PS().indexOf(p)===pt&&(S.reg.fort==="black"||S.reg.fort==="white")){const kk=S.reg.fort==="white"?"wpre":"bpre",v=S[kk]&&S[kk][pt];p.wh.push(v!==undefined&&v>=0&&PS()[v]?v:ppRnd(pt,x=>PS()[x].alive))}else if(S.reg.fort==="black"){const c=al().filter(j=>PS()[j]!==p&&fres(p,j)==="●");const bp=S.bpre&&S.bpre[PS().indexOf(p)];if(bp!==undefined&&bp>=0&&c.includes(bp))p.wh.push(bp);else if(c.length)p.wh.push(c[Math.floor(Math.random()*c.length)])}else if(S.reg.fort==="white"){const c=al().filter(j=>PS()[j]!==p&&!M1.has(PS()[j].role)&&!cursed(PS()[j])&&!WNX.has(PS()[j].role)),pw=S.wpre&&S.wpre[PS().indexOf(p)];if(pw!==undefined&&c.includes(pw))p.wh.push(pw);else for(let k=0;k<(S.reg.wn===2?2:1)&&c.length;k++){p.wh.push(c.splice(Math.floor(Math.random()*c.length),1)[0])}}if(p.wh.length&&(S.reg.fort==='white'||S.reg.fort==='black'))lg(p.role+(S.reg.fort==='white'?'の白通知→':'の占黒通知→')+p.wh.map(j=>nm(j)+(S.reg.fort==='white'?'○':'●')).join('・'))})}
 const escLine=m=>{const L=(S.esc||[]).filter(Boolean);if(!L.length)return"";const t=(L.length>1?L.slice(0,-1).join("、")+"と"+L[L.length-1]:L[0])+"がいなくなりました。";return m===1?`<p class="big2 esc">${esc(t)}</p>`:`<p style="font-size:21px;font-weight:700;text-align:center;margin:6px 0">${esc(t)}</p>`};
 const svLg=()=>{const a2=al().filter(i=>!isZ(PS()[i])),w=a2.filter(i=>isWolf(PS()[i])).length;lg("@生存|生存者："+a2.length+"名（人狼"+w+"/人間"+(a2.length-w)+"）")};
