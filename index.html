@@ -1524,7 +1524,7 @@ const pbUn36=t=>{let n=0n;for(const c of t){const d="0123456789abcdefghijklmnopq
 async function pbZip(str){const u=new TextEncoder().encode(str);if(window.CompressionStream){const cs=new CompressionStream("deflate-raw"),w=cs.writable.getWriter();w.write(u);w.close();return "z"+pbB36(new Uint8Array(await new Response(cs.readable).arrayBuffer()))}return "p"+pbB36(u)}
 async function pbUnzip(k,t){const u=pbUn36(t);if(k==="p")return new TextDecoder().decode(u);const ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(u);w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer())}
 function pbLink(){if(/\.github\.io$/.test(location.hostname)&&location.protocol==="https:")return location.origin+location.pathname.replace(/index\.html$/,"");try{const u=(localStorage.getItem("gm-url")||"").trim().split("#")[0];if(/^https:\/\/[^\s]+$/.test(u))return u}catch(e){}return "https://jinroox.github.io/bokoku/"}
-const pbEnd=()=>!!(S.fin||S.over);
+const pbEnd=()=>!!((S.fin||S.over)&&!(S.cont&&S.contOv===S.over));
 function curPn(){try{const js=o=>JSON.stringify(Object.keys(o||{}).filter(k=>o[k]>0).sort().map(k=>[k,o[k]])),c=js(S.sel),k=(S.presets||[]).findIndex(q=>js(q.sel)===c);return k<0?"":String(plab(k)||"")}catch(e){return""}}
 function pbSnap(end,cut){const sel={};Object.keys(S.sel||{}).forEach(k=>{if(S.sel[k]>0)sel[k]=S.sel[k]});const o={v:1,sel,reg:S.reg};if(autoUpOn())o.au=1;if(preGmV())o.rov=S.ov||{};{const pn=curPn();if(pn)o.pn=pn}{const t=aiGTok();if(t)o.ai=t}{const st=S.phase&&S.phase!=="setup"&&PS().length?PS().map(p=>p.name):[];if(st.length>=2){o.st=st;o.fe=S.felt||"g"}}if(end){let h="";try{h=resHead(curRes())}catch(x){}let lg=(S.log||[]).slice(cut||0);o.e={h,pl:PS().map(p=>[p.name,p.role]),lg};if(cut)o.e.c=1}return JSON.stringify(o)}
 function pbPresets(){const d=JSON.stringify(base().reg);return (S.presets||[]).map(q=>{const o={n:q.n,sel:q.sel};if(q.name)o.name=q.name;if(q.reg&&JSON.stringify(q.reg)!==d)o.reg=q.reg;return o})}
@@ -3846,7 +3846,7 @@ const coTile=(r,top)=>`<span class="cotile${top?" cotop":""}">${roleImg(r)?`<img
 const pubDth=()=>PS().map(p=>{if(!p.death||(S.phase==="night"&&p.dph==="night"&&p.dd===S.day))return "";const t=String(p.death);const sp=t.indexOf(" ");if(sp>0)return t.slice(0,sp)+" "+(/^処刑/.test(t.slice(sp+1))?"処刑":"死亡");const k=t.indexOf("に処刑");return k>0?t.slice(0,k)+" 処刑":""});const pubCoR=()=>{const o={},P=PS();Object.entries(S.co||{}).forEach(([k,v])=>{if(v===1){const r=(S.coR||{})[k];if(r&&S.sel&&S.sel[r]>0){o[k]=r;return}const p=P[k];if(p&&p.role)o[k]=p.role}else if(typeof v==="string"&&v)o[k]=v});return o};
 const pubVt=()=>S.vt&&S.vt.v?{v:S.vt.v,exv:S.vt.exv||[]}:null;
 /* ホストがGMの村: 決着がついた後だけ、リザルト画面の元データをプレイヤーへ送る(決着前は配役を送らない) */
-const pubRes=()=>{try{if(!PS().length||S.phase==="setup"||S.phase==="pre")return null;if(!S.fin&&(!S.over||S.cont||fvNeed()))return null;const r=S.fin?result():curRes();if(r.sisQ>=0||(r.akM&&r.akM.length>1&&!S.akd))return null;const o=Object.assign({},S);["log","archive","dsnap","stock","presets","hist","fwd","pool","dl","nl","members","att","seats","names","msg","cfg","tm","nt","exp"].forEach(k=>delete o[k]);o.kind=S.ok||S.kind||"village";o.fin=true;return o}catch(e){return null}};
+const pubRes=()=>{try{if(!PS().length||S.phase==="setup"||S.phase==="pre"||(S.cont&&S.contOv===S.over))return null;if(!S.fin&&(!S.over||S.cont||fvNeed()))return null;const r=S.fin?result():curRes();if(r.sisQ>=0||(r.akM&&r.akM.length>1&&!S.akd))return null;const o=Object.assign({},S);["log","archive","dsnap","stock","presets","hist","fwd","pool","dl","nl","members","att","seats","names","msg","cfg","tm","nt","exp"].forEach(k=>delete o[k]);o.kind=S.ok||S.kind||"village";o.fin=true;return o}catch(e){return null}};
 const rpResF=()=>{try{return localStorage.getItem("gm-rpres")||""}catch(e){return""}};
 function preRes(d,fn){const r=d&&d.res;if(!r||!Array.isArray(r.players)||!r.players.length)return"";const bk=S;try{S=Object.assign(base(),r);return fn()}catch(e){return""}finally{S=bk}}
 function preLeaveBar(){return `<div class="act" style="justify-content:center;margin:14px 0 0"><button class="sec" data-act="pleave" style="flex:0 0 110px!important;width:110px!important;max-width:none!important;min-width:0;box-sizing:border-box;font-size:15px;padding:6px 0;white-space:nowrap;text-align:center">退室</button></div>`}
@@ -4500,7 +4500,7 @@ case"pbdt":{const o=window._pbD=window._pbD||{};o[d.v]=!o[d.v];break}case"pbghh"
   case"pa":S.pend.splice(+d.k,1);break;
   case"cn":PS()[i].cnt=Math.max(0,PS()[i].cnt+ +d.d);break;
   case"nd":PS()[i].need=Math.max(1,PS()[i].need+ +d.d);break;
-  case"cont":S.cont=true;break;
+  case"cont":S.cont=true;S.contOv=S.over;break;
   case"copy":{try{navigator.clipboard.writeText(S.log.join("\n"))}catch(x){}break}
   case"wipe":if(S.wipe){const k=base();S=Object.assign(k,{stock:S.stock,att:S.att,members:S.members,step:"roles",sel:S.sel,reg:S.reg,presets:S.presets,pname:S.pname,exp:S.exp,archive:S.archive,cfg:S.cfg})}else S.wipe=true;break;
  }
