@@ -128,6 +128,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-26 (Claude) 配役の確定: 大予言者など二択の役職（CH）で能力が未選択・選び直し中のままでは「配役を確定」を止め、案内を出す。配役の画面にも二択の案内を出す。APPV 202612260420
 
 - 2026-12-26 (Claude) 202612260409: ゴシックの文字を新ゴ（A-OTF 新ゴ Pro、L/M/B を font-weight で割当・fonts/shingo-*.woff2 を別読み込み、font-display: swap）。村の上の「亡国の人狼＋」はロゴフォント（TtlLogo、regular固定）。明朝・F851・Bld・Dela・Anton は変えず。新ゴの公開はWeb利用の許可（持ち主確認）を得て。
 - 2026-12-26 (Claude) 202612260404: タイトルのボタンの暗い面を消し（押せる範囲は同じ）、文字に濃い影。役割画面の3項目は元の書体・枠のまま赤だけ。
