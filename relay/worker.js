@@ -133,6 +133,8 @@ async function online(p, b, env, J) {
   // ---- オンライン村(パスワード方式・ログイン不要) ----
   const NOW = Date.now(), HB_OFF = 2 * 60e3, OLD = NOW - 30 * 60e3, END = "この村は終了しました（ホストが閉じたか、30分間つながっていませんでした）";
   if (p === "/o/cfg") { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); return J({ gmreq: r && r.v === "1" ? 1 : 0 }); }
+  // 公式の定型レギュ（管理者が上書き保存したもの。誰でも読める）
+  if (p === "/o/presets") { const r = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first(); let L = []; try { L = r ? JSON.parse(r.v) : []; } catch (e) {} return J({ list: Array.isArray(L) ? L : [] }); }
   if (p === "/o/new") {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
     const pw = String(b.pw || "").trim();
@@ -283,6 +285,26 @@ async function online(p, b, env, J) {
       const pick = arr => ({ req: arr.reduce((a, x) => a + x.req, 0), rr: arr.reduce((a, x) => a + x.rr, 0), rw: arr.reduce((a, x) => a + x.rw, 0) });
       const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(callCycleStart()).first();
       return J({ at: new Date().toISOString(), today: pick(L.filter(x => x.day === T)), month: pick(L.filter(x => x.day >= M)), days: L.slice(0, 14).map(x => ({ d: x.day, req: x.req, rr: x.rr, rw: x.rw })), stage: stageNow(), lim: LIM, call: { mb: cu ? cu.mb : 0, cap: CALL_CAP_MB, from: callCycleStart(), next: callNextReset() } });
+    }
+    if (p === "/o/adm/presets") {
+      const L = Array.isArray(b.list) ? b.list : null;
+      const ok = !!L && L.length <= 300 && L.every(q => q && Number.isInteger(q.n) && q.n >= 1 && q.n <= 99 && typeof q.bid === "string" && q.bid.length > 0 && q.bid.length <= 300 && q.sel && typeof q.sel === "object");
+      if (!ok) return J({ error: { message: "定型レギュの形式が違います" } }, 400);
+      const s = JSON.stringify(L.map(q => ({ n: q.n, name: String(q.name || "").slice(0, 12), sel: q.sel, reg: q.reg || null, bid: q.bid })));
+      if (s.length > 300000) return J({ error: { message: "定型レギュが大きすぎます" } }, 400);
+      const cur = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first();
+      if (cur) await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets_prev',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(cur.v).run();
+      await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(s).run();
+      return J({ ok: true, n: L.length });
+    }
+    if (p === "/o/adm/presets/undo") {
+      const pv = await db.prepare("SELECT v FROM kv WHERE k='offpresets_prev'").first();
+      if (!pv) return J({ error: { message: "戻せる前の内容がありません" } }, 400);
+      const cur = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first();
+      await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(pv.v).run();
+      if (cur) await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets_prev',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(cur.v).run();
+      else await db.prepare("DELETE FROM kv WHERE k='offpresets_prev'").run();
+      return J({ ok: true });
     }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
