@@ -2134,7 +2134,7 @@ function pfrArw(){
  const on=pfrArOn();
  const host=seats[0].closest(".ring")||seats[0].parentElement;const hr=host.getBoundingClientRect();
  const sx=window.scrollX||0,sy=window.scrollY||0;
- const btn=document.createElement("button");btn.id="pfrarb";btn.type="button";btn.setAttribute("aria-label",on?"旗に戻す":"占い先を→で表示");btn.textContent=on?"旗":"→";
+ const btn=document.createElement("button");btn.id="pfrarb";btn.type="button";btn.setAttribute("aria-label",on?"旗に戻す":"占い先を→で表示");btn.innerHTML=on?'<img src="'+FLW+'" alt="" style="width:26px;height:26px;display:block;margin:auto;pointer-events:none">':'<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;margin:auto;pointer-events:none"><path d="M3 12H19M13 6L19 12L13 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  btn.style.cssText="position:absolute;z-index:1500;width:34px;height:34px;border-radius:50%;border:2px solid #000;background:#fff;color:#000;font:900 18px/1 sans-serif;padding:0;cursor:pointer;left:"+(hr.left+hr.width/2+sx-17)+"px;top:"+(hr.bottom+sy+6)+"px";
  btn.addEventListener("click",e=>{e.stopPropagation();pfrArTog();render()});
  document.body.appendChild(btn);
@@ -2146,6 +2146,7 @@ function pfrArw(){
  const ln=(x1,y1,x2,y2,c,w)=>{const l=document.createElementNS(ns,"line");l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);l.setAttribute("stroke",c);l.setAttribute("stroke-width",w);l.setAttribute("stroke-linecap","round");return l};
  all.forEach(x=>{const p=ctr(x.f),q=ctr(x.t);if(!p||!q||x.f===x.t)return;const col=FRC[fs.indexOf(x.f)%FRC.length];const dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;const x1=p.x+ux*p.r,y1=p.y+uy*p.r,x2=q.x-ux*q.r,y2=q.y-uy*q.r;
   g.appendChild(ln(x1,y1,x2,y2,"#000",9));g.appendChild(ln(x1,y1,x2,y2,col,4));
+  const mx=(x1+x2)/2,my=(y1+y2)/2,mc=document.createElementNS(ns,"circle");mc.setAttribute("cx",mx);mc.setAttribute("cy",my);mc.setAttribute("r","7");mc.setAttribute("fill",x.v==="●"?"#000":"#fff");mc.setAttribute("stroke","#000");mc.setAttribute("stroke-width","2");g.appendChild(mc);
   const hl=16,px=-uy*8,py=ux*8,bx=x2-ux*hl,by=y2-uy*hl;const hd=document.createElementNS(ns,"polygon");hd.setAttribute("points",[x2+ux*2,y2+uy*2,bx+px,by+py,bx-px,by-py].map(v=>v.toFixed(1)).join(" "));hd.setAttribute("fill",col);hd.setAttribute("stroke","#000");hd.setAttribute("stroke-width","2");g.appendChild(hd)});
  document.body.appendChild(g);
 }
@@ -2412,7 +2413,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612252304";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612260740";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
