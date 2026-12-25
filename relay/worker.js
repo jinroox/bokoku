@@ -30,6 +30,18 @@ const sign = async m => b64u(await crypto.subtle.sign("HMAC", await hk(), new Te
 const sha2 = async m => b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m)));
 async function mkTok(id, adm) { const exp = Date.now() + 1000 * 60 * 60 * 24 * 30, p = id + "." + (adm ? 1 : 0) + "." + exp; return p + "." + await sign(p); }
 async function chkTok(t) { const a = String(t || "").split("."); if (a.length !== 4) return null; const p = a.slice(0, 3).join("."); if (await sign(p) !== a[3] || +a[2] < Date.now()) return null; return { id: a[0], adm: a[1] === "1" }; }
+// ===== 通話(Cloudflare Realtime)の送信量の見積もり =====
+// 送信は Cloudflare から出た分だけ課金(1,000GB/月まで無料・超過$0.05/GB)。1人が1時間に受け取る1人分は 21.6MB(48kbps)。
+// 請求の区切りは毎月7日(契約画面の更新日 2027-01-07 から)。UTC7日0時＝日本時間7日9時。
+const CALL_MB_PER_OTHER_HOUR = 21.6, CALL_CAP_MB = 800000; // 800GBで新しい通話だけを止める
+const callCycleStart = (d = new Date()) => { const y = d.getUTCFullYear(), m = d.getUTCMonth(); return new Date(Date.UTC(y, d.getUTCDate() >= 7 ? m : m - 1, 7)).toISOString().slice(0, 10); };
+const callNextReset = (d = new Date()) => { const y = d.getUTCFullYear(), m = d.getUTCMonth(); return new Date(Date.UTC(y, d.getUTCDate() >= 7 ? m + 1 : m, 7)).toISOString(); };
+async function chargeCall(db, code, minutes) {
+  const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
+  const others = Math.max(1, Math.min(40, (c ? c.n : 2)) - 1), mb = others * CALL_MB_PER_OTHER_HOUR * minutes / 60;
+  await db.prepare("INSERT INTO calluse(ym,mb) VALUES(?,?) ON CONFLICT(ym) DO UPDATE SET mb=mb+excluded.mb").bind(callCycleStart(), mb).run();
+  return mb;
+}
 async function DB(env) {
   if (!env || !env.DB) throw new Error("データベース(D1)が未設定です");
   if (!_dbOk) {
@@ -39,7 +51,8 @@ async function DB(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS mem(code TEXT, pid TEXT, name TEXT, pk TEXT, card TEXT, t INTEGER, PRIMARY KEY(code,pid))"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS fails(id TEXT PRIMARY KEY, n INTEGER, t INTEGER)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS orooms(code TEXT PRIMARY KEY, pwh TEXT, hsh TEXT, st TEXT, pub TEXT, rev INTEGER, t INTEGER)"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")]);
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS calluse(ym TEXT PRIMARY KEY, mb REAL)")]);
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN rs TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN mu INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
@@ -142,7 +155,18 @@ async function online(p, b, env, J) {
     if (!me) return J({ error: { message: "この村に参加していません" } }, 403);
     if (op === "mute") { await db.prepare("UPDATE mem SET mu=? WHERE code=? AND pid=?").bind(b.m ? 1 : 0, code, pid).run(); return J({ ok: true }); }
     const RT = "https://rtc.live.cloudflare.com/v1/apps/" + env.RT_APP + "/sessions/", H = { Authorization: "Bearer " + env.RT_KEY, "Content-Type": "application/json" };
+    if (op === "beat") {
+      // 通話が続いている間、5分ごとに送られる。見積もりを足すだけ(止めない)
+      const sid = String(b.sid || "");
+      if (!sid || sid !== me.rs) return J({ error: { message: "通話の接続が切れました" } }, 409);
+      await chargeCall(db, code, 5);
+      return J({ ok: true });
+    }
     if (op === "new") {
+      // 月の見積もりが上限に近ければ、新しい通話だけ断る(村・進行・既存の通話は続く)
+      const cu = await db.prepare("SELECT mb FROM calluse WHERE ym=?").bind(callCycleStart()).first();
+      if ((cu ? cu.mb : 0) >= CALL_CAP_MB) return J({ error: { message: "今月の通話の上限に近いため、いまは新しい通話を始められません。村のゲームはそのまま続けられます。毎月7日（日本時間9時）に再開します。" } }, 503);
+      await chargeCall(db, code, 5);
       const r = await fetch(RT + "new", { method: "POST", headers: H }), j = await r.json();
       if (!j.sessionId) return J({ error: { message: "通話を始められませんでした" } }, 502);
       await db.prepare("UPDATE mem SET rs=?, mu=0 WHERE code=? AND pid=?").bind(j.sessionId, code, pid).run();
