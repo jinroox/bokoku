@@ -167,6 +167,15 @@ async function online(p, b, env, J) {
     if (!rm) return J({ error: { message: "その村は見つかりませんでした（終了したか、30分間つながっていません）" } }, 404);
     return J({ st: rm.st, rev: rm.rev, nm: rm.nm, pub: rm.pub });
   }
+  // 閉じた後の受け取り: 閉じた村のうち、決着のデータ(e)が残っているものだけ返す（一覧や新しい参加には出さない）
+  if (p === "/o/closed") {
+    const code = String(b.code || "");
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(code)) return J({ error: { message: "bad" } }, 400);
+    const rm = await db.prepare("SELECT pub FROM orooms WHERE code=? AND st='closed'").bind(code).first();
+    let d = null; try { d = rm && rm.pub ? JSON.parse(rm.pub) : null; } catch (e) { d = null; }
+    if (!d || !d.e) return J({ error: { message: END } }, 404);
+    return J({ pub: JSON.stringify(d) });
+  }
   if (p === "/o/pjoin") {
     const pw = String(b.pw || "").trim(), pid = String(b.pid || ""), name = String(b.name || "").trim().slice(0, 12), pk = JSON.stringify(b.pk || null);
     if (!pw) return J({ error: { message: "パスワードを入れてください" } }, 400);
