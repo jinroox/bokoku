@@ -86,6 +86,8 @@ async function online(p, b, env, J) {
   // ---- オンライン村(パスワード方式・ログイン不要) ----
   const NOW = Date.now(), HB_OFF = 2 * 60e3, OLD = NOW - 30 * 60e3, END = "この村は終了しました（ホストが閉じたか、30分間つながっていませんでした）";
   if (p === "/o/cfg") { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); return J({ gmreq: r && r.v === "1" ? 1 : 0 }); }
+  // 公式の定型レギュ（管理者が上書き保存したもの。誰でも読める）
+  if (p === "/o/presets") { const r = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first(); let L = []; try { L = r ? JSON.parse(r.v) : []; } catch (e) {} return J({ list: Array.isArray(L) ? L : [] }); }
   if (p === "/o/new") {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
     const pw = String(b.pw || "").trim();
@@ -228,6 +230,26 @@ async function online(p, b, env, J) {
   if (p.startsWith("/o/adm/")) {
     if (!u.adm) return J({ error: { message: "権限がありません" } }, 403);
     if (p === "/o/adm/list") { const r = await db.prepare("SELECT id,t FROM gms ORDER BY t DESC").all(); return J({ items: r.results || [] }); }
+    if (p === "/o/adm/presets") {
+      const L = Array.isArray(b.list) ? b.list : null;
+      const ok = !!L && L.length <= 300 && L.every(q => q && Number.isInteger(q.n) && q.n >= 1 && q.n <= 99 && typeof q.bid === "string" && q.bid.length > 0 && q.bid.length <= 300 && q.sel && typeof q.sel === "object");
+      if (!ok) return J({ error: { message: "定型レギュの形式が違います" } }, 400);
+      const s = JSON.stringify(L.map(q => ({ n: q.n, name: String(q.name || "").slice(0, 12), sel: q.sel, reg: q.reg || null, bid: q.bid })));
+      if (s.length > 300000) return J({ error: { message: "定型レギュが大きすぎます" } }, 400);
+      const cur = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first();
+      if (cur) await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets_prev',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(cur.v).run();
+      await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(s).run();
+      return J({ ok: true, n: L.length });
+    }
+    if (p === "/o/adm/presets/undo") {
+      const pv = await db.prepare("SELECT v FROM kv WHERE k='offpresets_prev'").first();
+      if (!pv) return J({ error: { message: "戻せる前の内容がありません" } }, 400);
+      const cur = await db.prepare("SELECT v FROM kv WHERE k='offpresets'").first();
+      await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(pv.v).run();
+      if (cur) await db.prepare("INSERT INTO kv(k,v) VALUES('offpresets_prev',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(cur.v).run();
+      else await db.prepare("DELETE FROM kv WHERE k='offpresets_prev'").run();
+      return J({ ok: true });
+    }
     if (p === "/o/adm/cfg") { await db.prepare("INSERT INTO kv(k,v) VALUES('gmreq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(b.gmreq ? "1" : "0").run(); return J({ ok: true, gmreq: b.gmreq ? 1 : 0 }); }
     const id = String(b.id || "").trim().toLowerCase();
     if (!/^[a-z0-9_-]{3,20}$/.test(id) || id === "admin" || id === ADMIN_ID) return J({ error: { message: "IDは半角英数字3〜20文字です" } }, 400);
