@@ -2384,7 +2384,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612260615";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612252119";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2681,6 +2681,9 @@ function lvReasons(i){const p=PS()[i],a=r=>PS().some((q,j)=>q.alive&&q.role===r&
  if(p.role==="キューピッド")o.push(["恋人の死亡(任意退場)","恋人の死亡で退場"]);
  if(p.role==="メイド")o.push(["右隣2人の死亡","右隣2人の死亡で退場"]);
  o.push(["離席・体調不良など","途中退場"]);return o}
+const cnPir=()=>PS().findIndex(q=>q.role==="海賊"&&q.pmt!=null&&!q.shot&&!(S.sel&&S.sel["悪党"]>0));
+const cnSurv=()=>{const pi=cnPir();if(pi<0)return -1;const pa=PS()[pi].pmt;if(!PS()[pa])return -1;const a=PS()[pi].alive,b=PS()[pa].alive;if(a===b)return -1;return a?pi:pa};
+function cnFire(){const sv=cnSurv();if(sv<0)return;const v=S.nt[sv+"_cn"];if(v===undefined||v==="")return;const t=+v,P=PS();if(!P[t]||!P[t].alive)return;P[cnPir()].shot=1;const n=P.length,tg=[t];for(const d of [-1,1]){for(let k=1;k<n;k++){const j=((t+d*k)%n+n)%n;if(j===t)break;if(P[j].alive){if(!tg.includes(j))tg.push(j);break}}}tg.forEach(j=>{if(PS()[j]&&PS()[j].alive)kill(j,"爆死")});lg("大砲: "+tg.map(j=>nm(j)).join("・")+"が爆死")}
 function onDeath(i){
  const p=PS()[i],r=p.dis?"":(p.as||p.role),L="自死(後追い)";
  try{maidUpdate(false)}catch(e){}
@@ -2694,8 +2697,7 @@ function onDeath(i){
  if(KNS.has(r)||(p.kn&&r!=="従士"))PS().forEach(q=>{if(q.alive&&q.sq===i&&!q.kn){q.kn=1;lg(q.name+"(従士)が騎士になった");const qi=PS().indexOf(q);S.links.filter(l=>l.b===i&&l.m===0&&PS()[l.a]&&PS()[l.a].role==="王女").forEach(l=>{if(!S.links.some(x=>x.a===l.a&&x.b===qi)){S.links.push({a:l.a,b:qi,m:0});lg(q.name+"は王女の騎士として、王女の後追い対象になった");if(!PS()[l.a].alive)kill(qi,"自死(後追い)")}})}});
  
  if(r==="海賊"&&S.sel&&S.sel["悪党"]>0){const h=PS().find(q=>q.bk&&q.alive);if(h){h.cnt=(h.cnt||0)+(p.cnt||0);lg("仲間("+h.name+")が海賊の盗みと盗品("+(p.cnt||0)+")を引き継いだ")}}
- if(r==="海賊"&&!p.nde&&!(S.sel["悪党"]>0))pend("海賊が死亡: 仲間の指定先と両隣の計3人を、次の夜に大砲で爆死(護衛不可)させる","ack");
- if(r==="闇の女王"&&!p.nde)pend("闇の女王死亡: 1人を選び仲間にする","lil","仲間にする","","闇の女王");
+  if(r==="闇の女王"&&!p.nde)pend("闇の女王死亡: 1人を選び仲間にする","lil","仲間にする","","闇の女王");
 
 }
 const cupLeave=()=>!sec()&&S.phase==="day"&&PS().some(p=>p.role==="キューピッド"&&p.alive&&!p.dis)&&(S.links||[]).some(l=>l.m===1&&PS()[l.a]&&PS()[l.b]&&(!PS()[l.a].alive||!PS()[l.b].alive)),cupNote=()=>cupLeave()?`<section class="nt"><p class="warn" style="margin:0"><b>恋人が死亡しました。</b>キューピッド(${esc(PS().find(p=>p.role==="キューピッド"&&p.alive).name)})は、夜になる前に途中退場してください。退場が済むまで夜に進めません。</p></section>`:"";
@@ -2927,7 +2929,8 @@ doRound("",true);if(lurk.size)lurk.forEach((xs,t)=>{if(gdSet&&gdSet.has(t)&&PS()
  A.forEach(i=>{const p=PS()[i];if(p.role!=="ブリキ男"||!p.alive||p.tn||p.as)return;const lst=intf.get(i);if(!lst||!lst.length)return;const f=lst.find(e=>e.k==="atk")||lst[0],ar=PS()[f.a].as||PS()[f.a].role;p.tn={r:ar,k:f.k,m:PS()[f.a].mpa||""};S.pend.push({k:"choice",w:i,o:["能力を獲得","人間(村人)になる"],t:"ブリキ男("+p.name+")が"+ar+"から"+KN[f.k]+"の指定を受けた: その日のうちに「"+ar+"の能力を獲得」するか「人間(村人)になる」かを選んでください(能力獲得なら0人扱いのまま)"})});
  PS().forEach(q=>{if(wardOn(q))q.ward.left--;if(q.role==="笛吹き男"&&q.alive&&q.pied.filter(x=>PS()[x].alive).length>=q.need){q.pf=1;lg("笛吹き男の笛の音: 指定先"+q.need+"人が生存。全員退場");const m=[...q.pied.filter(x=>PS()[x].alive),PS().indexOf(q)];m.forEach(x=>{PS()[x].alive=false;PS()[x].death=pl()+" 退場(笛の音)";S.nd.push({n:PS()[x].name,c:"退場(笛の音)"})});pend("笛吹き男と指定先が退場しました。勝利条件:指定者を退場させた上で村の不勝利決着","ack")}});
  PS().forEach((q,j)=>{if(q.alive&&q.role==="寿狼"&&!q.dis&&!q.ret&&!S.nt["jn"+j]){kill(j,"老衰");lg("寿狼("+q.name+")が老衰")}});
- A.forEach(i=>{const p=PS()[i];if(daiP(p)&&!blk.has(i)){const t=sel(i+"_t");if(t>=0&&PS()[t]){if(puppet(i))lg("人形使いの影響: "+p.name+"(仲間)の盗みは無効");else stl.push({i,t})}}});
+ cnFire();
+A.forEach(i=>{const p=PS()[i];if(daiP(p)&&!blk.has(i)){const t=sel(i+"_t");if(t>=0&&PS()[t]){if(puppet(i))lg("人形使いの影響: "+p.name+"(仲間)の盗みは無効");else stl.push({i,t})}}});
  {const PKm=isPK(),akT=t=>{const q=PS()[t];return PKm&&!!q&&(q.role==="盗賊"||q.role==="山賊"||q.role==="海賊"||!!q.bk)},thv=new Set(stl.filter(x=>PKm&&PS()[x.i].role==="盗賊"&&PS()[x.i].alive).map(x=>x.t)),pb=new Set(),dead=t=>S.nd.some(x=>x.n===PS()[t].name&&!/^退場/.test(String(x.c))),gd=t=>!!gdSet&&gdSet.has(t),lb=p=>p.bk?"海賊の仲間":p.role;
  const bull=(t)=>{if(pb.has(t))return;pb.add(t);const n=PS()[t].name;lg("公報:「"+n+"の家が荒らされていた」");if(sec())S.pub.push(n+"の家が荒らされていた");else pend("公報:「"+n+"の家が荒らされていた」","ack")};
  const fin=(p,t)=>{p.cnt=(p.cnt||0)+1;lg(lb(p)+"("+p.name+")が盗みに成功: "+PS()[t].name+" ("+(p.role==="盗賊"&&!PKm?p.cnt+"/"+p.need:p.cnt)+")");bull(t);if(thDone(p)&&!p.th)S.pend.push({k:"choice",th:1,w:PS().indexOf(p),o:["退場(追加勝利)","居座り(単独勝利を狙う)"],t:"盗賊("+p.name+")が規定数に達しました: 本人に「退場して追加勝利」か「居座って単独勝利を狙う」かを選んでもらってください"})};
@@ -3063,6 +3066,7 @@ function nightPanel(A,P){if(isPK())A=[...A.filter(i=>PS()[i].role!=="盗賊"),..
   if(r==="天使と悪魔"&&!isDev(p)&&!sec()&&!P&&adP())return;
   const push=(key,label,rr)=>{if(G){add(rr===undefined?rk:rr,`<button class="tk gx" disabled><s>${label}</s></button>`);return}keys.push(key);add(rr===undefined?rk:rr,tkBtn(key,label,(lock&&i!==pj)||tvL||dL||(r==="従士"&&(!!p.kn||(typeof p.sq==="number"&&p.sq>=0))&&/_0$/.test(key))));const v=S.nt[key];if(v!==undefined&&v!=="")ts.push(+v)};
   if(!P&&daiP(p)&&!G)push(i+"_t",tl(p,"海賊一味の盗み"),4);
+  if(!P&&!G&&cnSurv()===i)push(i+"_cn",tl(p,"大砲で爆死させる人"),4);
   if(P){
    if(p.dis||p.ret)return;
    const sleep=(r.startsWith("見張り番")&&p.tag&&((r==="見張り番A")!==(S.day%2===1)))||(r==="見張り番A"&&!p.tag&&S.day%2===p.sl);
@@ -4261,7 +4265,7 @@ document.addEventListener("click",e=>{
     if(p.role==="ボス"){for(let k=0;k<(S.reg.bossN||1);k++){if(g(k)<0||!PS()[g(k)])continue;const x=PS()[g(k)],old=x.role,och=x.ch,v=k===0&&S.reg.boss===1?S.pre[i+"_h"]:undefined;x.was=old;x.role="人狼";x.ch=null;x.fc=undefined;x.star=k+1;let how="欠け";if(v!==undefined&&v!==""&&v!=="x"){const rc=PS()[+v];if(rc&&rc!==x&&rc.role==="村人"){rc.role=old;rc.ch=och;how=rc.name+"に引継"}}sm.push("ボスの指定: "+x.name+"が人狼になった(元の役職「"+old+"」は"+how+")")}}
     if(p.role==="支配者"){for(let k=0;k<(S.reg.domN||1);k++){if(g(k)>=0&&PS()[g(k)]){const x=PS()[g(k)];x.was=x.role;x.role="人狼";x.ch=null;x.star=k+1;sm.push("支配者の指定: "+x.name+"が人狼になった")}}}
     if((p.role==="鐘撞男"||p.role==="人魚")&&g(0)>=0)S.links.push({a:g(0),b:i,m:0});
-    if(p.role==="海賊"&&g(0)>=0){if(!(S.sel["悪党"]>0))S.links.push({a:i,b:g(0),m:0});if(S.sel["悪党"]>0){const x=PS()[g(0)];x.fc="t";x.bk=1;sm.push("海賊の仲間: "+x.name+"が悪党陣営になった(海賊の死後、盗みを代行)")}}if(p.role==="賞金稼ぎ")p.bt=Array.from({length:needOf("賞金稼ぎ")},(_,x)=>g(x)).filter(x=>x>=0)});
+    if(p.role==="海賊"&&g(0)>=0&&!(S.sel["悪党"]>0))p.pmt=g(0);if(p.role==="海賊"&&g(0)>=0){if(!(S.sel["悪党"]>0))S.links.push({a:i,b:g(0),m:0});if(S.sel["悪党"]>0){const x=PS()[g(0)];x.fc="t";x.bk=1;sm.push("海賊の仲間: "+x.name+"が悪党陣営になった(海賊の死後、盗みを代行)")}}if(p.role==="賞金稼ぎ")p.bt=Array.from({length:needOf("賞金稼ぎ")},(_,x)=>g(x)).filter(x=>x>=0)});
    PS().forEach((p,i)=>{if(p.role==="鴉使い"&&krOn()){const v0=S.pre[i+"_0"];if(v0!==undefined&&v0!==""&&PS()[+v0]){p.kr0={t:+v0,r:krRes(i)};sm.push("鴉使いの事前透視: "+PS()[+v0].name+"＝"+p.kr0.r)}}});
    PS().forEach((p,i)=>{const v0=S.pre[i+"_0"];if(p.role!=="怪人"||v0===undefined||v0===""||!PS()[+v0])return;const v=PS()[+v0];p.as=v.role;p.ch=v.ch;p.atr=isWolf(v)?"w":isZ(v)?"z":"h";v.atr="h";v.dis=1;S.links.push({a:i,b:+v0,m:0});sm.push("怪人が"+v.name+"("+v.role+")の能力と属性を奪った"+(p.atr==="w"?"(怪人は人狼として、"+v.name+"は人間として数える)":p.atr==="z"?"(怪人は0人扱い、"+v.name+"は人間として数える)":""))});
    const wv2=PS().filter(p=>p.role==="人狼");if(wv2.some(p=>!p.star)){const used=new Set(wv2.map(p=>p.star).filter(Boolean)),fr=[1,2,3].filter(x=>!used.has(x));wv2.forEach(p=>{if(!p.star)p.star=fr.shift()})}
