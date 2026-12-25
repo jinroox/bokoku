@@ -626,3 +626,4 @@ git pull --rebase origin main && git push origin main
 - 2026-12-26 (Claude・ヘルプ) GM/参加者のヘルプに「操作と仕様」を追加（人数・廃村・音声バー・GMの絵・全画面の時計・参加者の自動更新・メモ・ログ）。index.html の helpの OPS_GM / OPS_PL。
 
 - 2026-12-26 (Claude・定型レギュ) 定型レギュに8〜18人の11個を追加（BUILTIN2、白通知・連続護衛なし・info は標準）。APPV 202612260602。
+- 2026-12-26 (Claude・定型レギュ) 管理者の端末に、追加の11個を1回だけ補う（gm-new11）。新しい印 gm-new11-pending がある間は一覧の取り込みを保留し、上書き保存で解除する。前の43個は補わない。
