@@ -467,14 +467,16 @@ body .asg button[data-m="rand"]:disabled{filter:grayscale(.6)}
 .svc{font-size:16px;line-height:1.55}.svc .cn3{font-size:14px}
 .st .nm,.gseat .nm{white-space:nowrap;display:block;-webkit-line-clamp:unset;overflow:visible;max-width:none;word-break:normal}.nm .el{font-size:.55em;font-style:normal;margin-left:1px}.pb .pn{white-space:nowrap}.pb .pn small.pc{font-size:.5em;font-weight:600;margin-left:.15em}.dh{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}.dh .ic{margin:0;width:44px;height:44px;flex:none}.dh .sn2{font-size:14px;color:var(--mut);flex:none}.dh b{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;line-height:1.1}.dh .dr{font-weight:700}.dt{display:flex;align-items:baseline;gap:8px;min-width:0}.dh .dn,.dh .dr{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;line-height:1.1}.dh .dr{color:var(--rc,inherit)}:root[data-theme="dark"] .dh .dr{color:color-mix(in srgb,var(--rc,#fff) 62%,#fff)}.dh .ds{font-size:15px;color:var(--mut)}.d2{font-size:19.2px;color:var(--mut);margin:6px 0;line-height:1.45}.d2 b{color:var(--fg)}.gh{font-weight:800;font-size:15px;margin:14px 0 6px}.cg{display:grid;gap:8px 10px}.cg.c2{grid-template-columns:1fr 1fr}
 /* 待機中の背景: 縦を画面の100%に合わせ、左右だけ切る。横が余る時は画像の端の色で埋める */
-html body:not(#_) .rgdv.pv.gx:has(.preseat),html body:not(#_) .rgdv.pv:has(.preseat){background:url(img/wait.webp) center top/auto 100% no-repeat,linear-gradient(#073e58 0,#11445e 17%,#1c3a4c 33%,#2d4151 50%,#404a53 66%,#382931 83%,#4e3f3e 100%)!important}
-html body:not(#_) .rgdv.pv.gx:has(.preseat) .pvhd,html body:not(#_) .rgdv.pv:has(.preseat) .pvhd{background:rgba(6,14,24,.3)!important;border-bottom:0}
-html body:not(#_) .rgdv.pv:has(.preseat) .pvhd::after{display:none}
+html body:not(#_) .rgdv.pv.gx:has(.preseat,.waitbg),html body:not(#_) .rgdv.pv:has(.preseat,.waitbg){background:url(img/wait.webp) center top/auto 100% no-repeat,linear-gradient(#073e58 0,#11445e 17%,#1c3a4c 33%,#2d4151 50%,#404a53 66%,#382931 83%,#4e3f3e 100%)!important}
+html body:not(#_) .rgdv.pv.gx:has(.preseat,.waitbg) .pvhd,html body:not(#_) .rgdv.pv:has(.preseat,.waitbg) .pvhd{background:rgba(6,14,24,.3)!important;border-bottom:0}
+html body:not(#_) .rgdv.pv:has(.preseat,.waitbg) .pvhd::after{display:none}
 html body:not(#_) .seatstep .sact .scnr .scn{white-space:nowrap}
 @media(max-width:389px){html:not(.zm) body:not(#_) .seatstep .sact .scnr .scn{font-size:30px;padding-left:0;padding-right:0}}
 .rgdv .preseat{box-sizing:border-box;padding:10px 16px 16px}
 html body .rgdv .preseat :is(.pjr,.pjnote){color:#fff!important;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px #000}
 .rgdv .preseat .pjnote{text-align:center;margin:0 0 10px}
+html body:not(#_) .rgdv .seatstep.waitbg .mut{color:#5a4630!important}
+.rgdv :is(.preseat,.waitbg) .cpool .chip button{max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;word-break:break-all}
 html body:not(#_) .rgdv.pv.gx .preseat .cpool span.mut,html body:not(#_) .rgdv.pv .preseat .cpool span.mut{color:#5a4630!important}
 .rgdv .preseat section.seatstep,.rgdv .preseat section.seatstep button{font-family:"Shippori Mincho","Zen Old Mincho","Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif}
 .cg .rr .rn,.cg .rr .rl{position:relative;z-index:1}
@@ -1734,11 +1736,11 @@ function onlWait(){const h=oHost(),m=window._omem||[],st=window._ost,busy=window
  return `<section class="seatstep fe-${S.felt||"g"} srgs onlw" style="min-height:260px"><div class="srgt">${head}</div><div style="padding:56px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">待機プレイヤー</div>${chips}</div>${acts}</div></section>`}
 function onlWaitP(){if(preAppWait())return preJoinedScr(onlCardModal());const r=pRoom()||{},j=window._prs||{},st=j.st||"",hn=r.hn||"",nm=r.name||"",names=j.names||[];
  const stl=st==="open"?"参加者受付中":st==="locked"?"参加を締め切りました":"ゲームが始まりました";
- const chips=names.length?names.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" style="pointer-events:none">${esc(Array.from(String(n)).slice(0,5).join(""))}</button></span>`).join(""):`<span class="mut">まだいません</span>`;
+ const chips=names.length?names.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" style="pointer-events:none">${esc(String(n))}</button></span>`).join(""):`<span class="mut">まだいません</span>`;
  const head=`<div class="srg"><span class="srgb">${stl}</span><span class="srgp">ホスト <b>${esc(hn)}</b>　あなた <b>${esc(nm)}</b></span></div>`;
  const tabs=`<div class="ptabs" style="margin:0 0 12px">${window._net?`<button class="sec ok" data-act="onlrg">レギュ</button>`:""}<button class="sec" data-act="onlhp">ヘルプ</button></div>`;
- const acts=`<p style="text-align:center;margin:8px 0 0"><button type="button" data-act="pleave" class="pjr" style="color:#f4ead0!important">参加をやめる</button></p>`;
- return tabs+`<section class="seatstep fe-g srgs onlw" style="min-height:260px"><div class="srgt">${head}</div><div style="padding:64px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">待機プレイヤー ${names.length}人</div>${chips}</div>${acts}</div></section>`;
+ const acts=`<p style="text-align:center;margin:8px 0 0"><button type="button" data-act="pleave" class="pjr" style="color:#5a4630!important">参加をやめる</button></p>`;
+ return tabs+`<section class="seatstep fe-p srgs onlw waitbg" style="min-height:260px"><div class="srgt">${head}</div><div style="padding:64px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">待機プレイヤー ${names.length}人</div>${chips}</div>${acts}</div></section>`;
 }
 /* ===== 事前登録の村(名前入力なしで待機画面・進行画面を見る) ===== */
 const PRE_HLP=[["rr","レギュレーション"],["roles","役職一覧"],["rules","勝利条件等"],["ord","処理について"],["glossary","用語・表記について"],["about","人狼ゲームとは"],["hands","ハンドサイン"],["words","基本的な人狼用語"],["bokoku","亡国の人狼について"]];
@@ -1787,10 +1789,10 @@ function preHelpBody(k){
  if(k==="ord"||k==="win"){const bk=[S.sel,S.reg];S.sel=d.sel||{};S.reg=d.reg||{};let b="",ok=true;try{if(k==="ord")ok=ORDN();b=gloLink(hlpBody0(k))}catch(e){b=""}finally{S.sel=bk[0];S.reg=bk[1]}return `<div class="pvc pvhl">${ok&&b?b:'<p class="mut">この村では該当する内容がありません。</p>'}</div>`}
  let b="";try{b=pvStatic(k)}catch(e){}return b||'<p class="mut">表示できませんでした。</p>';
 }
-function preChips(names,al,empty){
+function preChips(names,al,empty,full){
  const N=Array.isArray(names)?names:[];
  if(!N.length)return `<span class="mut">${empty||"まだいません"}</span>`;
- return N.map((n,i)=>{const dd=Array.isArray(al)&&al[i]===0;return `<span class="chip"${dd?' style="opacity:.4;text-decoration:line-through"':""}><i class="pmp">${humN("")}</i><button type="button" style="pointer-events:none">${esc(Array.from(String(n)).slice(0,5).join(""))}</button>${dd?'<small style="font-size:10px;margin-left:3px">死亡</small>':""}</span>`}).join("");
+ return N.map((n,i)=>{const dd=Array.isArray(al)&&al[i]===0;return `<span class="chip"${dd?' style="opacity:.4;text-decoration:line-through"':""}><i class="pmp">${humN("")}</i><button type="button" style="pointer-events:none">${esc(full?String(n):Array.from(String(n)).slice(0,5).join(""))}</button>${dd?'<small style="font-size:10px;margin-left:3px">死亡</small>':""}</span>`}).join("");
 }
 function preStripHead(h){return String(h||"").replace(/^<header class="pvhd">[\s\S]*?<\/header>/,"")}
 function preWithGm(g,fn){const bk={ph:S.phase,day:S.day,tm:S.tm,over:S.over,fin:S.fin};try{S.phase=g.ph==="night"?"night":"day";S.day=+g.d||1;S.over="";S.fin=0;S.tm=g.tm?{day:S.day,ph:S.phase,t:+g.tm.t||0,run:g.tm.run?1:0,end:+g.tm.end||0,au:1}:{day:S.day,ph:S.phase,t:0,run:0,end:0,au:1};return fn()}catch(e){return""}finally{Object.assign(S,{phase:bk.ph,day:bk.day,tm:bk.tm,over:bk.over,fin:bk.fin})}}
@@ -1839,7 +1841,7 @@ function preSeatSect(d,nm,names,app,busy,pill,blink,who){
  let seats=(Array.isArray(d.seats)?d.seats:[]).map(n=>names.includes(n)?n:"");const N=Math.max(5,names.length,seats.length);while(seats.length<N)seats.push("");
  const seated=new Set(seats.filter(Boolean)),pool=names.filter(n=>!seated.has(n)).sort(nmCmp),cnt=seated.size;let sr=0,er=cnt;
  const items=seats.map((n,k)=>{const num=n?++sr:++er;return{i:k,act:n&&app?"preseat":"gmnop",name:nmShort(n,n?6:4),ico:n?humN(num):"",num,mode:n?"ico":"num",empty:!n,cls:""}});
- const chips=pool.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" data-act="${app?"prejoin":"gmnop"}" data-v="${esc(n)}"${busy?" disabled":""}>${esc(Array.from(String(n)).slice(0,5).join(""))}</button></span>`).join("")||`<span class="mut">${names.length?"全員着席済み":"まだいません"}</span>`;
+ const chips=pool.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" data-act="${app?"prejoin":"gmnop"}" data-v="${esc(n)}"${busy?" disabled":""}>${esc(String(n))}</button></span>`).join("")||`<span class="mut">${names.length?"全員着席済み":"まだいません"}</span>`;
  const vw=document.documentElement.clientWidth||390,AW=Math.min(Math.max(vw-92,250),440),px=Math.max(44,Math.floor((AW+3)/5)),gw=4*px-(px-3)-6,fs=Math.max(12,Math.min(26,Math.floor(((gw-4)/2-8)/5))),need=Math.ceil(N/2)*(Math.round(fs*1.3)+10)+30+26;
  const sv=seatLayout(items,`<div class="cpool" style="--cf:${fs}px"><div class="cpl">待機プレイヤー</div>${chips}</div>`,0,0,need).replace(/data-act="preseat"([^>]*?)data-i="(\d+)"/g,(m,x,k)=>`data-act="prejoin" data-v="${esc(seats[+k])}"${x}data-i="${k}"`);
  return `<section class="seatstep fe-p srgs"><div class="srgt"><div class="srg"><span class="srgk2"><span class="srch${blink?" srbl":""}">${pill}</span></span><span class="srgp"><b class="hnf">${esc(nm)}</b>${who}</span></div></div>${sv}</section>`;
@@ -1886,9 +1888,9 @@ function preScr(){
  const stl=P.st==="locked"?"参加を締め切りました":"参加者受付中";
  const names=Array.isArray(d.w)?d.w:[];
  if(preGmHost(d))return preSeatScr(P,d,nm,names);
- const chips=names.length?names.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" data-act="prejoin" data-v="${esc(n)}"${P.busy?" disabled":""}>${esc(Array.from(String(n)).slice(0,5).join(""))}</button></span>`).join(""):`<span class="mut">${d?"まだ登録された参加者がいません":"読み込み中…"}</span>`;
+ const chips=names.length?names.map(n=>`<span class="chip"><i class="pmp">${humN("")}</i><button type="button" data-act="prejoin" data-v="${esc(n)}"${P.busy?" disabled":""}>${esc(String(n))}</button></span>`).join(""):`<span class="mut">${d?"まだ登録された参加者がいません":"読み込み中…"}</span>`;
  const tabs=`<div class="ptabs" style="margin:0 0 12px"><button class="sec${window._net?" ok":""}" data-act="onlrg">レギュ</button><button class="sec" data-act="onlhp">ヘルプ</button></div>`;
- return pvHead(nm+"の村","prex","トップ")+tabs+`<section class="seatstep fe-g srgs onlw" style="min-height:260px"><div class="srgt"><div class="srg"><span class="srgb">${stl}</span><span class="srgp">ホスト <b>${esc(nm)}</b></span></div></div><div style="padding:56px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">待機プレイヤー ${names.length}人</div>${chips}</div>${names.length?`<p class="mut" style="margin:8px 0 0;font-size:13px">あなたの名前をタップして参加してください。</p>`:""}${P.err?`<p class="aierr" style="margin:8px 0 0">${esc(P.err)}</p>`:""}<p class="mut" style="margin:8px 0 0;font-size:12px">事前に登録された参加者です。名前の入力は不要です。</p></div></section>`+(preGmHost(d)?`<div class="act" style="justify-content:center;margin:14px 0 0">${preRldBar()}</div>${preRldMsg()}`:"");
+ return pvHead(nm+"の村","prex","トップ")+tabs+`<section class="seatstep fe-p srgs onlw waitbg" style="min-height:260px"><div class="srgt"><div class="srg"><span class="srgb">${stl}</span><span class="srgp">ホスト <b>${esc(nm)}</b></span></div></div><div style="padding:56px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">待機プレイヤー ${names.length}人</div>${chips}</div>${names.length?`<p class="mut" style="margin:8px 0 0;font-size:13px">あなたの名前をタップして参加してください。</p>`:""}${P.err?`<p class="aierr" style="margin:8px 0 0">${esc(P.err)}</p>`:""}<p class="mut" style="margin:8px 0 0;font-size:12px">事前に登録された参加者です。名前の入力は不要です。</p></div></section>`+(preGmHost(d)?`<div class="act" style="justify-content:center;margin:14px 0 0">${preRldBar()}</div>${preRldMsg()}`:"");
 }
 function onlCardModal(){const r=pRoom()||{},c=window._prc;return (window._pcd&&c?`<div class="pvmd" data-act="pcardx"><div class="pvmb" data-act="pvnop" style="max-height:88vh;overflow:auto"><p class="mut" style="margin:0 0 6px;text-align:center">${esc(c.name||r.name||"")}さんの役職</p>${R[c.role]?pvCard([c.role]):`<h3>${esc(c.role)}</h3>`}<p class="mut" style="text-align:center;margin:8px 0 0">このカードは他の人に見せないでください。</p><button class="pvmc" data-act="pcardx">閉じる</button></div></div>`:"")}
 function onlPlayP(){
@@ -1900,7 +1902,7 @@ function onlPlayP(){
  const card=(c&&R[c.role])?`<div class="pvc pvai" style="margin-top:12px"><p style="margin:0 0 8px">あなた <b>${esc(r.name||c.name||"")}</b></p><button class="aib aibp" data-act="pcard" style="width:100%">あなたの役職カードを見る</button></div>`:`<div class="pvc pvai" style="margin-top:12px"><p style="margin:0 0 6px">あなた <b>${esc(r.name||"")}</b></p><p class="mut" style="margin:0">役職はGMから受け取ったカードで確認してください。</p></div>`;
  const modal=onlCardModal();
  if(preAppWait())return preJoinedScr(modal);
- return tabs+card+`<section class="seatstep fe-g srgs onlw" style="min-height:200px"><div class="srgt"><div class="srg"><span class="srgb" style="animation:none">${esc(ph)}</span><span class="srgp">ホスト <b>${esc(r.hn||"")}</b></span></div></div><div style="padding:56px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">席 ${names.length}人</div>${preChips(names,al,"まだ席が公開されていません")}</div><p class="mut" style="margin:8px 0 0;font-size:12.5px">ゲームの進行はホスト(GM)が行います。</p></div></section>`+modal;
+ return tabs+card+`<section class="seatstep ${g.ph==="pre"?"fe-p waitbg":"fe-g"} srgs onlw" style="min-height:200px"><div class="srgt"><div class="srg"><span class="srgb" style="animation:none">${esc(ph)}</span><span class="srgp">ホスト <b>${esc(r.hn||"")}</b></span></div></div><div style="padding:56px 14px 16px;text-align:center"><div class="cpool" style="--cf:20px;position:static;transform:none;margin:0 auto 12px;max-width:340px"><div class="cpl">席 ${names.length}人</div>${preChips(names,al,"まだ席が公開されていません",g.ph==="pre")}</div><p class="mut" style="margin:8px 0 0;font-size:12.5px">ゲームの進行はホスト(GM)が行います。</p></div></section>`+modal;
 }
 function preApplyPub(j){
  const P=window._pre;if(!P)return;
@@ -2308,7 +2310,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612250500";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612250510";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
