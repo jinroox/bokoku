@@ -71,7 +71,7 @@ async function online(p, b, env, J) {
     return J({ tok: await mkTok(id, adm), id, adm });
   }
   // ---- オンライン村(パスワード方式・ログイン不要) ----
-  const NOW = Date.now(), HB_OFF = 2 * 60e3, OLD = NOW - 30 * 60e3, END = "この村は終了しました（30分間つながっていませんでした）";
+  const NOW = Date.now(), HB_OFF = 2 * 60e3, OLD = NOW - 30 * 60e3, END = "この村は終了しました（ホストが閉じたか、30分間つながっていませんでした）";
   if (p === "/o/cfg") { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); return J({ gmreq: r && r.v === "1" ? 1 : 0 }); }
   if (p === "/o/new") {
     { const r = await db.prepare("SELECT v FROM kv WHERE k='gmreq'").first(); if (r && r.v === "1" && !(await chkTok(b.tok))) return J({ error: { message: "管理者画面からGM登録が必要です。" } }, 403); }
