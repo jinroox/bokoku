@@ -121,7 +121,7 @@ async function online(p, b, env, J) {
   }
   if (p === "/o/pme" || p === "/o/pleave" || p === "/o/pact") {
     const code = String(b.code || ""), pid = String(b.pid || "");
-    const rm = await db.prepare("SELECT st,pub,rev,t FROM orooms WHERE code=?").bind(code).first();
+    const rm = await db.prepare("SELECT st,pub,rev,t,COALESCE(kd,'o') AS kd FROM orooms WHERE code=?").bind(code).first();
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
     if (p === "/o/pleave") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, pid).run(); return J({ ok: true }); }
     if (p === "/o/pact") { const a = JSON.stringify(b.a || null); if (a.length > 20000) return J({ error: { message: "bad" } }, 413); await db.prepare("UPDATE mem SET act=?, ls=? WHERE code=? AND pid=?").bind(a, NOW, code, pid).run(); return J({ ok: true }); }
@@ -130,7 +130,7 @@ async function online(p, b, env, J) {
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
     const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+    return J({ st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
