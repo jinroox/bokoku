@@ -498,3 +498,5 @@ git pull --rebase origin main && git push origin main
 - 2026-12-25 プレイヤー押下の詳細: ベージュ枠を外して全体を紙に(.pop.ptl)。拡大は説明文(p.d2)のみ+3pt、他は動かさない(zoom:1)。APPV 202612250104
 
 - 2026-12-25 詳細画面: 紙の外の四角いベージュ帯を消す(background-clip:padding-box)。APPV 202612250120
+
+- 2026-12-25 詳細画面の紙: 縁画像の透明部分で切り抜き(mask-border)、背景は引き伸ばし1枚。縁の外は暗い画面。APPV 202612250125
