@@ -1363,7 +1363,7 @@ const RL=`人狼|0||夜、人狼仲間と共に1人を襲撃し咬殺。
 従士|12|i1|夜、指定先が騎士なら相互認識し、騎士死亡後自身が騎士に。指定先が人狼なら死亡。
 守護霊|6||騎士認識。死後、騎士の背に立ち騎士への襲撃を1度防ぐ。
 守護天使|12||死後、任意の人物への襲撃を1度だけ自動護衛。
-王|6||事前に騎士と対面。王は連続護衛あり。王が死ぬと[村人]は全員後追い。
+王|6||事前に騎士と対面。王は連続護衛あり。王が死ぬと[村人]は全員村を去る。
 王女|6||事前に1人を騎士(役職兼任・陣営不変)に選ぶ。王女の死後、騎士は後追い。
 迷子の兄妹|6|i1|夜、共に起き、左右いずれかの3人から1人選ぶ。人狼を選ぶと死亡。翌日以降無事一周で追加勝利。両者後追い。
 伯爵|7|i1|夜、誰かを指定。投票時に1票加算。
@@ -2385,7 +2385,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612260621";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612260626";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2452,7 +2452,7 @@ const HRW=new Set(["キューピッド","継母・義姉","笛吹き男","怪物
 [()=>HAS(["神"]),"神","神の陣営になった人は、干渉で死亡しているので能力は関係ない。"],
 [()=>HAS(["ハンターA","ハンターAB"]),"ハンターA","死に際の射撃は、処刑・襲撃・後追い・呪殺・突然死すべてで発動する。"],
 [()=>HAS(["守護霊","守護天使"])&&HAS([...GRD]),["守護霊","守護天使"].filter(x=>HAS([x])).join("・"),"騎士の護衛と重なっても、1回分は消費されない。"],
-[()=>HAS(["王"]),"王","王の死で後追いするのは、素の村人だけ。"],
+[()=>HAS(["王"]),"王","王の死で村を去るのは、素の村人だけ。"],
 [()=>HAS(["赤ずきん"]),"赤ずきん","行方不明中は投票できない。"],
 [()=>HAS(["青ひげ"]),"青ひげ","監禁された人は投票できず、処刑の対象にもならない。"],
 [()=>HAS(["死神"]),"死神","発狂した人も投票でき、処刑の対象になる。"],
@@ -2672,7 +2672,7 @@ const thDone=p=>p.role==="盗賊"&&p.cnt>=p.need&&!(PS().some(q=>q.role==="海�
 const txtOf=p=>{const rn=p.as||p.role,r=R[rn];return r.a==="CH"?((p.ch==null||p.chPend)?"※二択が未選択です":CH[rn][p.ch][0]):r.t};
 function nb(i){const a=al(),j=a.indexOf(i);if(j<0||a.length<3)return a.filter(x=>x!==i);return[a[(j+a.length-1)%a.length],a[(j+1)%a.length]]}
 let _fdr=0;
-function kill(i,c,by){const p=PS()[i];if(!p||!p.alive)return;if(_fdr&&/後追い|自主退場/.test(String(c))){(S.fol=S.fol||[]).push([i,c,by||""]);lg(p.name+"("+p.role+") 後追い: 翌朝に死亡");return}if(p.role==="サタン"&&/^(斬殺|射殺|咬殺|襲撃の傷|逃亡時に騎士に斬殺)/.test(String(c))){lg("無効: "+p.name+"(サタン)は物理攻撃では死なない("+c+")");return}if(p.role==="脱獄囚"&&/^射殺/.test(String(c))){lg("回避: "+p.name+"(脱獄囚)への射殺は無効");return}if(c==="射殺"&&/^ハンター[AB]$/.test(by||""))sndGun();p.alive=false;p.death=pl()+" "+c;p.dd=S.day;p.dph=S.phase;p.dby=by||"";S.nd.push({n:p.name,c});if(c!=="処刑")lg(p.name+"("+p.role+") 死亡: "+c);onDeath(i)}
+function kill(i,c,by){const p=PS()[i];if(!p||!p.alive)return;if(_fdr&&/後追い|自主退場|村を去る/.test(String(c))){(S.fol=S.fol||[]).push([i,c,by||""]);lg(p.name+"("+p.role+") "+(/村を去る/.test(String(c))?"村を去る: 翌朝に退場":"後追い: 翌朝に死亡"));return}if(p.role==="サタン"&&/^(斬殺|射殺|咬殺|襲撃の傷|逃亡時に騎士に斬殺)/.test(String(c))){lg("無効: "+p.name+"(サタン)は物理攻撃では死なない("+c+")");return}if(p.role==="脱獄囚"&&/^射殺/.test(String(c))){lg("回避: "+p.name+"(脱獄囚)への射殺は無効");return}if(c==="射殺"&&/^ハンター[AB]$/.test(by||""))sndGun();p.alive=false;p.death=pl()+" "+c;p.dd=S.day;p.dph=S.phase;p.dby=by||"";S.nd.push({n:p.name,c});if(c!=="処刑")lg(p.name+"("+p.role+") "+(/村を去る/.test(String(c))?"村を去る":"死亡: "+c));onDeath(i)}
 function leave(i,c){const p=PS()[i];if(!p||!p.alive)return;c=c||"途中退場";p.alive=false;p.lv=1;p.death=pl()+" "+c;lg(p.name+"("+p.role+") "+c)}
 function startNotes(){const P=PS(),g={};P.forEach((p,i)=>{const k=gmKnow(i);if(k&&k.tg&&k.tg.length){const r=p.role;(g[r]=g[r]||{h:[],l:k.lbl,t:new Set()});g[r].h.push(i);k.tg.forEach(x=>g[r].t.add(x))}});
  return Object.keys(g).map(r=>{const x=g[r],hn=x.h.map(i=>P[i].name).join("・");return {r,h:hn,l:x.l}})}
@@ -2691,7 +2691,7 @@ function onDeath(i){
  S.links.forEach(l=>{if(l.a===i)kill(l.b,l.L||L);if(l.m&&l.b===i)kill(l.a,l.L||L)});
  if(r==="切裂き男"&&!p.nde)pend(p.name+"(切裂き男): 死に際に1人を斬殺","pick","斬殺","","切裂き男");
  if(r==="ハンターA"&&!p.nde){pend(p.name+"(ハンターA): 死に際に1人を射殺","pick","射殺","","ハンターA");if(ppDay(i))S.pend[S.pend.length-1].pp=i}
- if(r==="王")PS().forEach((q,j)=>{if(q.role==="村人")kill(j,L)});
+ if(r==="王")PS().forEach((q,j)=>{if(q.role==="村人")kill(j,"村を去る")});
  if(r==="継母")PS().forEach((q,j)=>{if(q.mom===i)kill(j,L)});
  if(p.mom!=null&&PS()[p.mom]&&PS().filter(q=>q.mom===p.mom).every(q=>!q.alive))kill(p.mom,L);
  if(r==="サタン"){S.sat.forEach(j=>kill(j,L));const pv=S.reg.poss===undefined?2:+S.reg.poss;if(pv>0)PS().forEach(q=>{if(q.alive&&q.role==="悪魔司祭"){q.was="悪魔司祭";q.role="サタン";lg(q.name+"がサタン化");if(pv===2)pend("公報: "+q.name+"(悪魔司祭)がサタン化しました。全員に告知してください","ack")}});else PS().forEach((q,j)=>{if(q.alive&&q.role==="悪魔司祭"){lg("悪魔司祭("+q.name+")がサタンの後を追った");kill(j,"自死(後追い)")}})}
@@ -3676,7 +3676,7 @@ function view(){if(oLive()&&!window._oRaw)return oHostView();
   if(night&&sec()&&S.proc&&(S.mnc||S.hp)&&S.icq&&!S.icq.done&&S.icq.st!=="intro")return fsrHtml()+phaseBar(night)+icHtml();
   const nh=night&&!S.proc?nightHtml(A):"";
   let endI=null,mornShown=false;const _stp=stop?(()=>{const cr=curRes();if(fvNeed())return fvHtml();if(cr.sisQ>=0)return sisHtml(cr,0);if(cr.akM&&cr.akM.length>1&&!S.akd)return akIntro(cr);endI=[endParts(cr),endCol(cr)];return""})():"";let h=phaseBar(night)+(endI?endRib(endI):"")+(night?"":cupNote())+_stp+pendHtml();
-  if(night&&S.proc)syncMorn();if((!night||S.proc)&&S.morn&&!S.hp){const nv=S.mornN!=null?S.mornN:al().filter(i=>!isZ(PS()[i])).length,sv="。生存者"+nv+"名",ex2=escLine(1),ln=S.morn.map((x,k)=>`<p class="big2">${esc(x.n)} ${x.c==="行方不明"?"行方不明":"死亡"}${night&&x.c&&x.c!=="行方不明"?"（"+esc(x.c)+"）":""}${k===S.morn.length-1?sv:""}</p>`).join("");if(night)h+=`<section>${S.morn.length?ln:(ex2?"":`<p class="big2 ok">犠牲者はいません${sv}</p>`)}${ex2}</section>`;else if(!(S.exN&&endI)){mornShown=true;const mkD=(L,t)=>L.length?`<p class="big2">朝になると${L.map(x=>`<span style="color:#c0262d">${esc(x.n)}</span>さん`).join("と")}が${t}。</p>`:"",dl=(mkD(S.morn.filter(x=>x.c!=="行方不明"),"死亡していました")+mkD(S.morn.filter(x=>x.c==="行方不明"),"行方不明になっていました"))||(ex2?"":`<p class="big2">朝になりました。犠牲者はいません。</p>`);if(S.pbd!==S.day)h+=`<div class="pubv" data-act="pubx"><section class="pub" data-act="gmnop"><img class="gmm" src="${GMIMG}" alt=""><i class="gtl"></i>${dl}${ex2}<p style="font-size:18px;margin:6px 0 0">生存者${nv}名${oOn()&&!S.over?"":`（人狼${al().filter(i=>!isZ(PS()[i])&&isWolf(PS()[i])).length}，人間${al().filter(i=>!isZ(PS()[i])&&!isWolf(PS()[i])).length}）`}</p>${vmMorn(18)}<div style="display:flex;justify-content:center;margin-top:8px${voteM()==="ask"?";display:none":""}"><button class="sec" data-act="pubx" style="height:34px;padding:0 16px;font-size:14px;min-width:0;width:auto;margin:0;background:#fff;color:#3a2a1a;border:1px solid #b8a67a">OK</button></div></section></div>`}}
+  if(night&&S.proc)syncMorn();if((!night||S.proc)&&S.morn&&!S.hp){const nv=S.mornN!=null?S.mornN:al().filter(i=>!isZ(PS()[i])).length,sv="。生存者"+nv+"名",ex2=escLine(1),ln=S.morn.filter(x=>x.c!=="村を去る").map((x,k,mm)=>{const kq=PS().find(q=>q.name===x.n&&q.role==="王");return `<p class="big2">${esc(x.n)} ${x.c==="行方不明"?"行方不明":"死亡"}${night&&x.c&&x.c!=="行方不明"?"（"+esc(x.c)+"）":""}${k===mm.length-1?sv:""}</p>`+(kq&&x.c!=="行方不明"?`<p class="big2">${esc(x.n)}さんは王であったため、素村の人は退席して下さい。</p>`:"")}).join("");if(night)h+=`<section>${S.morn.length?ln:(ex2?"":`<p class="big2 ok">犠牲者はいません${sv}</p>`)}${ex2}</section>`;else if(!(S.exN&&endI)){mornShown=true;const mkD=(L,t)=>L.length?`<p class="big2">朝になると${L.map(x=>`<span style="color:#c0262d">${esc(x.n)}</span>さん`).join("と")}が${t}。</p>`:"",dl=(mkD(S.morn.filter(x=>x.c!=="行方不明"),"死亡していました")+mkD(S.morn.filter(x=>x.c==="行方不明"),"行方不明になっていました"))||(ex2?"":`<p class="big2">朝になりました。犠牲者はいません。</p>`);if(S.pbd!==S.day)h+=`<div class="pubv" data-act="pubx"><section class="pub" data-act="gmnop"><img class="gmm" src="${GMIMG}" alt=""><i class="gtl"></i>${dl}${ex2}<p style="font-size:18px;margin:6px 0 0">生存者${nv}名${oOn()&&!S.over?"":`（人狼${al().filter(i=>!isZ(PS()[i])&&isWolf(PS()[i])).length}，人間${al().filter(i=>!isZ(PS()[i])&&!isWolf(PS()[i])).length}）`}</p>${vmMorn(18)}<div style="display:flex;justify-content:center;margin-top:8px${voteM()==="ask"?";display:none":""}"><button class="sec" data-act="pubx" style="height:34px;padding:0 16px;font-size:14px;min-width:0;width:auto;margin:0;background:#fff;color:#3a2a1a;border:1px solid #b8a67a">OK</button></div></section></div>`}}
   if(endI)h+=endGM(endI);
   if(night&&S.proc&&!sec()&&arwList().length){const nn=new Set((S.nd||[]).map(x=>x.n));h+=`<section class="nl2">${seatLayout(PS().map((p,i)=>({i,act:"gmnop",name:nmShort(p.name),ico:icoP(p),mode:"ico",cls:nn.has(p.name)?"":dc(p)})),arwIn(),true)}</section>`}
   if(night)h+=nh;
