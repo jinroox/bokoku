@@ -2805,7 +2805,7 @@ function logHtml(L0,NL,SRC,DL){const days=[];let cur=null,ph="";
  return days.map(d=>d.raw!==undefined?`<p class="${d.plain?"":"h"}">${dnh(d.raw)}</p>`:`<p class="h">—— ${esc(d.l)} ——</p>`+(d.sv?`<p>${esc(d.sv)}</p>`:"")+["朝","昼","夜"].filter(k=>d[k].length).map(k=>`<p>${(k==="夜"&&NL&&NL[d.l]||k==="昼"&&DL&&DL[d.l])&&!sec()?`<button class="nvb" data-act="nv" data-k="${esc(d.l)}" data-s="${SRC}" data-w="${k==="昼"?"d":"n"}">${k}</button>`:k}：${d[k].map(esc).join(k==="昼"?"<br>":"。")}</p>`).join("")).join("")}
 function processNight(){{const g=new Set(tvGl()),ti=tvIdx();if(ti>=0&&tvOpen(ti))g.add(ti);if(g.size)Object.keys(S.nt).forEach(k=>{const m=/^(\d+)_/.exec(k)||/^a(\d+)$/.exec(k),v=S.nt[k];if((m&&/^\d+_/.test(k)&&g.has(+m[1])&&!isD(k))||((/^[0-9]/.test(k)&&!isD(k))||/^a\d+$/.test(k))&&v!==""&&g.has(+v))delete S.nt[k]})}
 
- S.pub=[];S.esc=[];S.ic=[];S.hn=0;S.hp=0;S.mnc=0;S.icq=null;S.mt=[];GJI={};ATI={};S.nd=[];S.cn=[];{const fq=S.fol||[];S.fol=[];fq.forEach(([j,c,by])=>kill(j,c,by))}S.esc=(S.fe||[]).slice();S.fe=[];PS().forEach((q,j)=>{if(q.fk){q.fk=0;q.alive=true;q.lv=undefined;q.death="";kill(j,"逃亡時に騎士に斬殺","騎士")}});{const sn=new Set();arwList().forEach(l=>{const k=l.n+"|"+l.t+"|"+l.k;if(sn.has(k))return;sn.add(k);const ap=PS()[l.a],fm=l.k==="占い"&&ap&&(isFort(ap)||/^(占師|占師匠)$/.test(ap.as||ap.role));lg(l.n+"→"+nm(l.t)+(fm?fres(ap,l.t):l.k));if(l.k==="護衛")GJI[l.a+"_"+l.t]=S.log.length-1;if(l.k==="襲撃")(ATI[l.t]=ATI[l.t]||[]).push(S.log.length-1)})}
+ S.pub=[];S.esc=[];S.ic=[];S.hn=0;S.hp=0;S.mnc=0;S.icq=null;S.mt=[];GJI={};ATI={};S.nd=[];S.cn=[];const old=S.dn;S.dn=[];old.forEach(i=>kill(i,"襲撃の傷"));{const fq=S.fol||[];S.fol=[];fq.forEach(([j,c,by])=>kill(j,c,by))}S.esc=(S.fe||[]).slice();S.fe=[];PS().forEach((q,j)=>{if(q.fk){q.fk=0;q.alive=true;q.lv=undefined;q.death="";kill(j,"逃亡時に騎士に斬殺","騎士")}});{const sn=new Set();arwList().forEach(l=>{const k=l.n+"|"+l.t+"|"+l.k;if(sn.has(k))return;sn.add(k);const ap=PS()[l.a],fm=l.k==="占い"&&ap&&(isFort(ap)||/^(占師|占師匠)$/.test(ap.as||ap.role));lg(l.n+"→"+nm(l.t)+(fm?fres(ap,l.t):l.k));if(l.k==="護衛")GJI[l.a+"_"+l.t]=S.log.length-1;if(l.k==="襲撃")(ATI[l.t]=ATI[l.t]||[]).push(S.log.length-1)})}
  if(sec()&&pupAlive()){window._capI=[];try{nightPanel(al().sort((a,b)=>R[PS()[a].role].g-R[PS()[b].role].g),"")}catch(e){}const cp=window._capI;window._capI=null;cp.forEach(x=>S.ic.push(x))}
  const dk=S.dk||[];S.dk=[];dk.forEach(j=>kill(j,"道連れ(道連れ狼)"));
  const A=al(),sel=k=>{const v=S.nt[k];return v===undefined||v===""?-1:+v},blk=new Set();
@@ -2937,7 +2937,6 @@ doRound("",true);if(lurk.size)lurk.forEach((xs,t)=>{if(gdSet&&gdSet.has(t)&&PS()
 }
 function syncMorn(){const nd=S.nd.slice();S.morn=nd.map(x=>({n:x.n,c:x.c}));S.mornN=al().filter(i=>!isZ(PS()[i])).length;S.ndPrev=nd.map(x=>x.n+"="+x.c).join("、")||"死者なし"}
 function morning(){
- {const od=S.dn||[];S.dn=[];od.forEach(i=>kill(i,"襲撃の傷"))}
  syncMorn();
  S.day++;S.phase="day";S.open=-1;S.nt={};S.ex=false;S.proc=false;bgmFade();{const dd=(S.morn||[]).length,mb=SND.mornb&&!seOff("mornb");if(dd&&mb)snd("mornb");else snd("morn")}
  const nd=S.morn||[];
