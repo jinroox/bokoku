@@ -128,6 +128,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-25 (Claude) v202612250322: レギュ確認画面(配役の確定前)でGMを押すと吹き出しを表示。1回目は「[詳細]をおせば、レギュレーションの詳細を確認・変更が出来るぞ。」、2回目以降は「レギュレーションが決まったら確定ボタンをおそう。」(数えるのは画面を開いてからのGM押下数)。APPV 202612250322
 - 2026-12-25 役職説明の読み仮名(rd): 名前の右横に留まるよう `.rgm .d p>b` を nowrap、`small.rd` を inline に。横並び(幅600)は変化なしを計測で確認。上下二段の再現は未確認。
 - 2026-12-25 役職説明(レギュ画面)の読み仮名(RGREAD)を、名前の右横に並ぶようCSS変更(`.d p>b>.rd` / `.rgm .d small.rd`を inline に)。実画面で確認。
 - 2026-12-25 (Claude) 「レギュを確認」の吹き出し(`.rgq`): いいえ/レギュ確認のボタンが折り返して二段になっていたため、一段・中央揃えに変更(flex-wrap:nowrap、justify-content:center)。
