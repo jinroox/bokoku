@@ -128,6 +128,7 @@ git pull --rebase origin main && git push origin main
 - 拡大確認: `document.documentElement.classList.add('zm')`。
 
 ## 7. 作業ログ(新しい順。毎回ここに足す)
+- 2026-12-25 役職説明の読み仮名(rd): 名前の右横に留まるよう `.rgm .d p>b` を nowrap、`small.rd` を inline に。横並び(幅600)は変化なしを計測で確認。上下二段の再現は未確認。
 - 2026-12-25 役職説明(レギュ画面)の読み仮名(RGREAD)を、名前の右横に並ぶようCSS変更(`.d p>b>.rd` / `.rgm .d small.rd`を inline に)。実画面で確認。
 - 2026-12-25 (Claude) 「レギュを確認」の吹き出し(`.rgq`): いいえ/レギュ確認のボタンが折り返して二段になっていたため、一段・中央揃えに変更(flex-wrap:nowrap、justify-content:center)。
 - 2026-12-24 (Claude) v202612241050: 待機中の画面の台は、GMの色に関係なくいつも紙の画像(fe-p)。持ち主の指摘。GM画面の色選びと開始後の画面は変えていない。

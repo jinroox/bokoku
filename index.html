@@ -24,7 +24,7 @@ html body .rgadr button.rgad,html body.fx .rgadr button.rgad{border:0!important;
 .rgdv .fac.fv>.fvb>.d,.rgdv .fac.fv .d{width:auto!important;max-width:none!important;justify-self:stretch!important}
 .rgm .fvb>.grid{width:min(100%,calc(var(--n) * 73px + (var(--n) - 1) * 8px))!important}
 .hdf{font-size:13px;opacity:.78;margin:-2px 0 4px;line-height:1.5}
-.d p>b>.rd{display:inline!important;margin:0 0 0 .3em!important;padding:0!important;font-size:10px!important;line-height:1!important;vertical-align:top!important;white-space:nowrap}
+.d p>b>.rd{margin:-3px 0 -9px!important;line-height:1!important}
 .jdm{margin-right:.4em;letter-spacing:.02em}
 .rgwn{color:#8a5a00;font-weight:700;margin-bottom:6px}
 .pown{position:relative}.chip.pst.pown>button,button.pown{position:relative;overflow:hidden}.chip.pst.pown>button::after,button.pown::after{content:"";position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 9px 9px 0;border-color:transparent #e0b84a transparent transparent;pointer-events:none}
@@ -618,6 +618,8 @@ body.fx .warn{color:var(--bad)}
 .rgm .side.stk{gap:12px}
 .rgm .side.stk .d p{flex-direction:column;gap:0;padding:0 0 6px}
 .rgm .side.stk .d b{min-width:0;margin-bottom:1px}
+.rgm .d p>b{white-space:nowrap}
+.rgm .d p>b>small.rd{display:inline!important;margin:0 0 0 .3em!important;padding:0!important;font-size:10px!important;line-height:1!important;vertical-align:top!important;white-space:nowrap!important}
 .rgm .rule{height:1px;margin:18px 6px;background:linear-gradient(90deg,transparent,var(--gilt,#8b6b3d) 18%,var(--gilt,#8b6b3d) 82%,transparent);opacity:.75}
 .ov.pfv{padding:0;align-items:stretch;background:transparent}
 body.fx .pop.pfull,.pop.pfull{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;background:#fff;background-image:none;color:var(--fg);padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
@@ -637,7 +639,7 @@ body.fx .pop.pfull,.pop.pfull{width:100%;max-width:none;height:100%;max-height:n
 .pop.pfull .act .sec,body.fx .pop.pfull .act .sec{background:transparent;color:var(--acc)}
 .pop.pfull .act{gap:8px}.pop.pfull .act button,.pop.pfull .act .lp{flex:1 1 0;min-width:0;width:auto;font-size:18px;padding:8px 0}
 .rgm .d .wn{display:block;margin-top:5px}
-.rgm .d small.rd{display:inline;font-size:10px;line-height:1;opacity:.85;margin:0 0 0 .3em;vertical-align:top;white-space:nowrap}
+.rgm .d small.rd{display:block;font-size:10.5px;line-height:1.25;opacity:.85;margin-bottom:1px}
 .rgm .side .d p{flex-direction:column;gap:0}
 .rgm .side .d b{min-width:0;margin-bottom:1px}
 .rgdv .act{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom,0px));display:flex;gap:8px;margin:10px auto 0;max-width:520px;box-sizing:border-box;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));background:inherit}
@@ -2290,7 +2292,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};try{const a=vwSeen().filter(x=>JSON.stringify(x.d)!==JSON.stringify(d));a.unshift({t:Date.now(),d});localStorage.setItem("gm-seen",JSON.stringify(a.slice(0,5)))}catch(e){}render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612250105";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612250110";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
