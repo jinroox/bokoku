@@ -84,6 +84,7 @@ async function chargeCall(db, code, minutes) {
   await db.prepare("INSERT INTO calluse(ym,mb) VALUES(?,?) ON CONFLICT(ym) DO UPDATE SET mb=mb+excluded.mb").bind(callCycleStart(), mb).run();
   return mb;
 }
+const ONL_MAX = 13; // オンライン人狼の上限(ホスト含む)
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
 const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
@@ -175,8 +176,12 @@ async function online(p, b, env, J) {
     if (!me) {
       if ((rm.kd || "o") !== "v" && rm.t < NOW - HB_OFF) return J({ error: { message: "この村は今、ホストとつながっていません。ホストが戻ると参加できます" } }, 409);
       if (rm.st !== "open") return J({ error: { message: "この村は参加を締め切っています" } }, 409);
-      const c = await db.prepare("SELECT COUNT(*) AS n FROM mem WHERE code=?").bind(code).first();
-      if (c.n >= 40) return J({ error: { message: "参加者が多すぎます" } }, 409);
+      // 人数の上限(13人・ホスト含む)。数えると入れるを1文で行い、同時に入っても超えないようにする
+      const ins = await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) SELECT ?,?,?,?,NULL,?,? WHERE (SELECT COUNT(*) FROM mem WHERE code=?) < ? AND NOT EXISTS (SELECT 1 FROM mem WHERE code=? AND pid=?)").bind(code, pid, name, pk, NOW, NOW, code, ONL_MAX, code, pid).run();
+      if (!ins.meta || !ins.meta.changes) {
+        if (!(await db.prepare("SELECT pid FROM mem WHERE code=? AND pid=?").bind(code, pid).first())) return J({ error: { message: "満員です（オンラインは" + ONL_MAX + "人までです）" } }, 409);
+      }
+      return J({ code });
     }
     await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(code,pid) DO UPDATE SET name=excluded.name, pk=excluded.pk, ls=excluded.ls").bind(code, pid, name, pk, NOW, NOW).run();
     return J({ code });
