@@ -2385,7 +2385,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202612260632";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202612260634";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
@@ -2691,7 +2691,7 @@ function onDeath(i){
  S.links.forEach(l=>{if(l.a===i)kill(l.b,l.L||L);if(l.m&&l.b===i)kill(l.a,l.L||L)});
  if(r==="切裂き男"&&!p.nde)pend(p.name+"(切裂き男): 死に際に1人を斬殺","pick","斬殺","","切裂き男");
  if(r==="ハンターA"&&!p.nde){pend(p.name+"(ハンターA): 死に際に1人を射殺","pick","射殺","","ハンターA");if(ppDay(i))S.pend[S.pend.length-1].pp=i}
- if(r==="王")PS().forEach((q,j)=>{if(q.role==="村人")kill(j,"村を去る")});
+ if(r==="王"){PS().forEach((q,j)=>{if(q.role==="村人")kill(j,"村を去る")});if(p.dph==="day")pend(p.name+"さんは王であったため、素村の人は退席して下さい。","ack")}
  if(r==="継母")PS().forEach((q,j)=>{if(q.mom===i)kill(j,L)});
  if(p.mom!=null&&PS()[p.mom]&&PS().filter(q=>q.mom===p.mom).every(q=>!q.alive))kill(p.mom,L);
  if(r==="サタン"){S.sat.forEach(j=>kill(j,L));const pv=S.reg.poss===undefined?2:+S.reg.poss;if(pv>0)PS().forEach(q=>{if(q.alive&&q.role==="悪魔司祭"){q.was="悪魔司祭";q.role="サタン";lg(q.name+"がサタン化");if(pv===2)pend("公報: "+q.name+"(悪魔司祭)がサタン化しました。全員に告知してください","ack")}});else PS().forEach((q,j)=>{if(q.alive&&q.role==="悪魔司祭"){lg("悪魔司祭("+q.name+")がサタンの後を追った");kill(j,"自死(後追い)")}})}
