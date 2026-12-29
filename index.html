@@ -2186,7 +2186,7 @@ function oDayView(i){if(S.vt&&!(S.over&&!S.cont))return oVoteView(i);const sv=S.
  return `<div class="onlday">${top+oStrip(h)}</div>${help}`}
 function oNightView(i){const P=PS();if(!P[i])return"";if(!P[i].alive)return`<section class="onlmsg"><p class="big2 ctr">夜です。</p><p class="mut ctr">あなたは死亡しているので、夜の行動はありません。</p></section>`;
  if(S.proc)return`<section class="onlmsg"><p class="big2 ctr">夜が明けます…</p></section>`;
- if(S.sdone&&S.sdone[i]){const fr=[];if(isFort(P[i])){for(let k=0;k<4;k++){const v=S.nt[i+"_"+k];if(v===undefined||v==="")continue;const rs=fres(P[i],+v);fr.push(`<p class="big2 ctr">${esc(nm(+v))}さんは「${rs==="●"?"人狼":"人間"}」です。</p>`)}}return`<section class="onlmsg">${fr.join("")||`<p class="big2 ctr">夜の行動を終えました。</p>`}<p class="mut ctr">ほかの人を待っています。</p></section>`}
+ if(S.sdone&&S.sdone[i]){const fr=[];if(["霊能者","教誨師"].includes(P[i].as||P[i].role)||(P[i].as||P[i].role)==="守護神父"){seerRes(P[i]).forEach(q=>fr.push(`<p class="big2 ctr">${esc(nm(q.x))}さんは「${q.v==="●"?"人狼":"人間"}」です。</p>`))}if(isFort(P[i])){for(let k=0;k<4;k++){const v=S.nt[i+"_"+k];if(v===undefined||v==="")continue;const rs=fres(P[i],+v);fr.push(`<p class="big2 ctr">${esc(nm(+v))}さんは「${rs==="●"?"人狼":"人間"}」です。</p>`)}}return`<section class="onlmsg">${fr.join("")||`<p class="big2 ctr">夜の行動を終えました。</p>`}<p class="mut ctr">ほかの人を待っています。</p></section>`}
  return`<div class="onlbar">夜の行動　残り <b class="onlcdn" data-dl="${S.onl.ndl||0}">${Math.max(0,Math.ceil(((S.onl.ndl||0)-Date.now())/1000))}</b> 秒</div>`+oWith(i,()=>oRaw(view)).replace(/<button[^>]*data-act="(back|fwd|proc|next)"[^>]*>.*?<\/button>/g,"").replace(/ data-lp="1"/g,"")}
 function oPlayerAct(i,ds){const P=PS();if(P[i]&&S.tie&&S.tie.st==="plea"&&S.phase==="day"&&/^(pick|tien)$/.test(ds.act||"")){oDispatch(-1,{act:ds.act,i:ds.i},1);return}if(!P[i]||!ONL_PACT.test(ds.act||""))return;if(ds.act==="haison"){S.hz=true;oDispatch(-1,{act:"haison"},1);return}if(S.vt&&S.phase==="day"&&ds.act!=="pick")return;if(/^tm(go|rs|p|m)$/.test(ds.act)){if(S.phase==="day")oDispatch(-1,{act:ds.act},1);return}
  if(S.phase==="day"){const q=S.vt,j=+ds.i;if(!q||ds.act!=="pick"||!P[i].alive||!P[j]||!P[j].alive||(q.exv||[]).includes(i)||(q.cand&&!q.cand.includes(j)))return;q.v[i]=j;return}
@@ -2740,7 +2740,7 @@ const vtD=()=>{const e=(S.dl||{})[dn(S.day)];return e&&e.VT?e.VT:null},vtP=()=>P
 function vtUp(){const lab=dn(S.day),e=(S.dl=S.dl||{})[lab]=(S.dl||{})[lab]||{};if(!e.VT)return;e.P=vtP();{const h="—— "+lab+"の昼 ——",ix=S.log.lastIndexOf(h);e.T=ix>=0?S.log.slice(ix):[h]}e.L=Object.entries(e.VT.v).map(([a,t])=>({a:+a,t:+t,k:"投票",n:"投票",d:+t===e.VT.ex}))}
 function vtMk(ex){const lab=dn(S.day);S.dl=S.dl||{};const e=S.dl[lab]=S.dl[lab]||{};if(!e.VT)e.VT={ex,v:{}};vtUp()}
 function tkBub(o){const B=window._tkB||[],e=vtD(),rows=[];let cur="",first="";
- B.forEach(x=>{const m=/data-k="([^"]+)"/.exec(x);if(!m)return;if(/data-act="tf"/.test(x))return;const k=m[1],tv=(/<span class="tv">(.*?)<\/span>/.exec(x)||[])[1]||"";let lab=x.replace(/<span class="tv">.*?<\/span>/g,"").replace(/<[^>]*>/g,"").trim();{const q=/^(.+?)の(.+)$/.exec(lab);if(q&&R[q[1].replace(/[(（].*$/,"")])lab=q[2]}lab=lab.split(/\s+/).pop();
+ B.forEach(x=>{const m=/data-k="([^"]+)"/.exec(x);if(!m)return;if(/data-act="tf"/.test(x)){if(/data-k="vd\d+"/.test(x))rows.push(`<div class="tkr">${x.replace(/<[^>]*>/g,"").trim()}</div>`);return}const k=m[1],tv=(/<span class="tv">(.*?)<\/span>/.exec(x)||[])[1]||"";let lab=x.replace(/<span class="tv">.*?<\/span>/g,"").replace(/<[^>]*>/g,"").trim();{const q=/^(.+?)の(.+)$/.exec(lab);if(q&&R[q[1].replace(/[(（].*$/,"")])lab=q[2]}lab=lab.split(/\s+/).pop();
   const dn=k==="VT"?!!(e&&e.v[o]!==undefined):filled(k),cv=k==="VT"?(e?e.v[o]:undefined):S.nt[k],rd=S.tkRd&&S.tkRd.k===k&&String(S.tkRd.v)===String(cv);if(!dn&&!first)first=k;const vs=cv!==undefined&&cv!==""&&/^\d+$/.test(String(cv))&&PS()[+cv]?esc(nm(+cv)):tv.replace(/<[^>]*>/g,"");
   if(k===S.tgt&&(!dn||rd)){cur=k==="VT"?`「${esc(lab)}」で、昼に投票した人をタップしてください。`:`「${esc(lab)}」の指定先をタップしてください。`;if(!dn)return}
   if(dn)rows.push(`<div class="tkr">${esc(lab)}：<b>${vs}</b> ✓${needsConfirm(k)||(k===S.tgt&&rd)?"":` <button class="sec" data-act="tkre" data-k="${k}">やり直す</button>`}</div>`)});
@@ -3267,7 +3267,7 @@ function regHtml(){
  const iv=["長老","寿狼","シスター","マザー"].filter(h);
  if(iv.length)o+=`<h3>情報の取得</h3>${iv.map(n=>`<div>${n} ${sw("info",1,"あり",S.reg.info[n],n)}${sw("info",0,"なし",S.reg.info[n],n)}</div>`).join("")}`;
  return o?`<section><h2>レギュレーション</h2>${o}</section>`:""}
-function inf(p,ts){
+function seerRes(p){const r=p.as||p.role;if(!["霊能者","教誨師"].includes(r)&&!(r==="守護神父"&&p.ch===1))return[];const pz=puppetOn(p);const xs=PS().map((q,j)=>j).filter(j=>!PS()[j].alive&&PS()[j].dd===S.day&&/処刑/.test(String(PS()[j].death)));if(!xs.length&&S.lastEx>=0)xs.push(S.lastEx);return xs.map(x=>{let v=M(x,M2);if(pz)v=v==="●"?"○":"●";return{x,v}})} function inf(p,ts){
  const r=p.as||p.role,ex=S.lastEx>=0?S.lastEx:-1,o=[],pz=puppetOn(p);
  if(r==="マッチ売り")return ts.map(x=>{let v=(PS()[x].fc||R[PS()[x].role].f)==="v";if(pz)v=!v;return nm(x)+": "+(v?"村人陣営":"村人陣営ではありません")}).join(" / ");
  if(r==="漂流者"&&p.tr)return "思い出した陣営: "+(EX.has(p.tr)?"追加勝利":FL[R[p.tr].f]);
@@ -3277,7 +3277,7 @@ function inf(p,ts){
  else if(r==="大予言者"&&p.ch===0&&ts.length){const ids=[...new Set([ts[0],...nb(ts[0])])];let c=ids.filter(x=>M1.has(PS()[x].role)).length;if(pz)c=(c+1+Math.floor(sr(p,1)*2))%4;o.push(nm(ts[0])+"(両隣)●"+c)}
  else if(r==="大予言者"&&p.ch===1&&ts.length){const a=al(),me=PS().indexOf(p),dl=(S.nt["dr"+me]||S.nt["pdr"+me])?-1:1,ids=[];let j=a.indexOf(me);const jt=a.indexOf(ts[0]);if(j>=0&&jt>=0){ids.push(a[j]);while(j!==jt){j=(j+dl+a.length)%a.length;ids.push(a[j])}}else ids.push(me,ts[0]);let c=ids.filter(x=>M1.has(PS()[x].role)).length;if(pz)c=(c+1+Math.floor(sr(p,1)*2))%(ids.length+1);o.push(nm(ts[0])+"まで("+(dl<0?"左":"右")+")●"+c)}
  else if(r==="神父"){let t=S.ndPrev||"なし";if(pz)t=t.replace(/=([^、]+)/g,(m,a)=>"="+CAUSES[Math.floor(sr(p,a.length+7)*5)]);o.push("前夜の死因: "+t)}
- else if(ex>=0&&(["霊能者","教誨師"].includes(r)||(r==="守護神父"&&p.ch===1))){let v=M(ex,M2);if(pz)v=v==="●"?"○":"●";o.push("処刑者: "+phA(v))}
+ else if(["霊能者","教誨師"].includes(r)||(r==="守護神父"&&p.ch===1)){const rs=seerRes(p);if(rs.length)o.push(rs.length===1?"処刑者: "+phA(rs[0].v):rs.map(q=>nm(q.x)+": "+phA(q.v)).join(" / "))}
  else if(ex>=0&&r==="墓守"){let f=R[PS()[ex].role].f;if(pz){const fs=Object.keys(FL).filter(k=>k!==f);f=fs[Math.floor(sr(p,2)*fs.length)]}o.push("処刑者の陣営: "+(EX.has(PS()[ex].role)&&!pz?"追加勝利":FL[f]))}
  else if(ex>=0&&r==="大霊媒師"){if(p.ch===0){let v=M(ex,M2);if(pz)v=v==="●"?"○":"●";o.push("処刑者: "+phA(v))}else o.push("処刑者の役職: "+(pz?RNDROLES[Math.floor(sr(p,4)*RNDROLES.length)]:PS()[ex].role))}
  return o.join(" / ")}
