@@ -50,6 +50,12 @@ async function bindAi(t, code, prevT) {
 async function aiOk(o, env) {
   if (o.legacy) return Date.now() < LEGACY_UNTIL;
   if (!o.v2 || !(o.x > Date.now())) return false;
+  if (o.c.startsWith("s:")) { // 共有の村（ID＋パスワード）: 終わりの印が無く、共有が残っていれば使える
+    const KV = env && (env.SHARE || env.KV); if (!KV) return false;
+    const sid = o.c.slice(2);
+    if (await KV.get("aiend:" + sid)) return false;
+    return !!(await KV.get("o:" + sid));
+  }
   const db = await DB(env);
   const rm = await db.prepare("SELECT st,t,pub FROM orooms WHERE code=?").bind(o.c).first();
   if (!rm || rm.st === "closed" || !(rm.t > Date.now() - 30 * 60e3)) return false;
@@ -502,6 +508,14 @@ export default {
         if (v.length > 300000) return J({ error: { message: "データが大きすぎます" } }, 413);
         await KV.put("d:" + id + ":" + slot, v, slot === "cur" ? { expirationTtl: 60 * 60 * 24 * 90 } : { metadata: b.meta || null });
         return J({ ok: true });
+      }
+      if (p === "/s/bind") { // 共有の村の鍵を、共有のIDに結び付け直す。終わった村は印を付けて使えなくする
+        const sid = "s:" + id;
+        const prev = (await KV.get("ai:" + id)) || "";
+        const out = !b.ended && typeof b.ai === "string" && b.ai ? await bindAi(b.ai, sid, prev) : "";
+        if (out) await KV.put("ai:" + id, out); // 断られたときは前の鍵の記録を消さない（締切後の同じ村の鍵の照合に使う）
+        if (b.ended) await KV.put("aiend:" + id, "1"); else await KV.delete("aiend:" + id);
+        return J({ ai: out });
       }
       if (p === "/s/list") {
         const r = await KV.list({ prefix: "d:" + id + ":a", limit: 200 });
