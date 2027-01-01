@@ -21,6 +21,41 @@ async function unseal(t) {
     return new TextDecoder().decode(pt);
   } catch (e) { return ""; }
 }
+// ===== 村ごとの合鍵 =====
+// 公開データに入る鍵の形:
+//  "v2." + 暗号化{k:鍵, c:村の番号, x:期限(ms)}  … 村に結び付く。AIを使うとき村の状態（進行中か・終わっていないか・期限）を確かめる
+//  "u." + 暗号化した鍵                           … GMが登録した直後の形。村に結び付いていない。公開のときに v2 へ直す。AIには使えない
+//  形なし（前の形）の暗号化した鍵                … 村に結び付いていない。LEGACY_UNTIL まで受け付け、それ以降は使えない
+const V2 = "v2.", NEWT = "u.", AI_DAYS = 30;
+const LEGACY_UNTIL = Date.UTC(2027, 0, 8); // 2027-01-08 0時(UTC)＝日本時間9時
+async function openAi(t) {
+  t = String(t || "");
+  if (t.startsWith(V2)) { try { const o = JSON.parse(await unseal(t.slice(V2.length))); return o && o.k && o.c ? { k: o.k, c: String(o.c), x: +o.x || 0, v2: true } : null; } catch (e) { return null; } }
+  if (t.startsWith(NEWT)) { const k = await unseal(t.slice(NEWT.length)); return k ? { k, u: true } : null; }
+  const k = await unseal(t); return k ? { k, legacy: true } : null;
+}
+// 公開のとき、鍵を「その村の番号」に結び付け直す
+// 前の形・登録直後の形は、LEGACY_UNTIL の後は「その村が今持っている鍵と同じ」ときだけ結び付け直す（別の村へ持ち込ませない）
+async function bindAi(t, code, prevT) {
+  const o = await openAi(t);
+  if (!o) return "";
+  if (o.legacy && Date.now() >= LEGACY_UNTIL) {
+    const pv = await openAi(prevT);
+    if (!(pv && pv.k === o.k && (pv.legacy || (pv.v2 && pv.c === code)))) return "";
+  }
+  if (o.v2 && o.c !== code) return "";
+  return V2 + await seal(JSON.stringify({ k: o.k, c: code, x: Date.now() + AI_DAYS * 864e5 }));
+}
+// AIに使ってよいか: 結び付いた村が進行中（閉じていない・終わっていない・30分以上つながりが途切れていない）で、期限内
+async function aiOk(o, env) {
+  if (o.legacy) return Date.now() < LEGACY_UNTIL;
+  if (!o.v2 || !(o.x > Date.now())) return false;
+  const db = await DB(env);
+  const rm = await db.prepare("SELECT st,t,pub FROM orooms WHERE code=?").bind(o.c).first();
+  if (!rm || rm.st === "closed" || !(rm.t > Date.now() - 30 * 60e3)) return false;
+  try { const pb = JSON.parse(rm.pub || "null"); if (pb && pb.e) return false; } catch (e) { }
+  return true;
+}
 
 
 // ===== GMアカウントとオンライン村(D1) =====
@@ -287,6 +322,11 @@ async function online(p, b, env, J) {
     }
     if (p === "/o/h/kick") { await db.prepare("DELETE FROM mem WHERE code=? AND pid=?").bind(code, String(b.pid || "")).run(); return J({ ok: true }); }
     if (p === "/o/h/pub") {
+      if (b.pub && typeof b.pub === "object" && typeof b.pub.ai === "string") {
+        const prev = await db.prepare("SELECT pub FROM orooms WHERE code=?").bind(code).first();
+        let prevAi = ""; try { prevAi = (JSON.parse((prev && prev.pub) || "null") || {}).ai || ""; } catch (e) { }
+        b.pub.ai = await bindAi(b.pub.ai, code, prevAi); if (!b.pub.ai) delete b.pub.ai;
+      }
       const pub = JSON.stringify(b.pub || null); if (pub.length > 200000) return J({ error: { message: "データが大きすぎます" } }, 413);
       const st = [db.prepare("UPDATE orooms SET pub=?, rev=rev+1, t=?" + (b.start ? ", st='started'" : "") + " WHERE code=?").bind(pub, Date.now(), code)];
       for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); }
@@ -429,7 +469,7 @@ export default {
       if (!/^[0-9A-Za-z_.-]{20,200}$/.test(key)) return J({ error: { message: "API key not valid" } }, 400);
       const r = await fetch(G + "models?pageSize=1", { headers: { "x-goog-api-key": key } });
       if (!r.ok) { const j = await r.json().catch(() => ({})); return J({ error: (j && j.error) || { message: "API key not valid" } }, 400); }
-      return J({ t: await seal(key) });
+      return J({ t: NEWT + await seal(key) });
     }
 
     if (p.startsWith("/o/")) { try { return await online(p, b, env, J); } catch (e) { return J({ error: { message: String(e.message || e) } }, 500); } }
@@ -476,14 +516,17 @@ export default {
       return J({ error: { message: "not found" } }, 404);
     }
 
-    const key = await unseal(b.t);
-    if (!key) return J({ error: { message: "GMのAI設定が無効です" } }, 400);
+    const ai = await openAi(b.t);
+    if (!ai) return J({ error: { message: "GMのAI設定が無効です" } }, 400);
+    const key = ai.k;
 
     if (p === "/models") {
+      if (!ai.u && !(await aiOk(ai, env))) return J({ error: { message: "この村ではAIを使えません（村が終わったか、期限が過ぎています）" } }, 403);
       const r = await fetch(G + "models?pageSize=1000", { headers: { "x-goog-api-key": key } });
       return new Response(r.body, { status: r.status, headers: H });
     }
     if (p === "/gen") {
+      if (!(await aiOk(ai, env))) return J({ error: { message: "この村ではAIを使えません（村が終わったか、期限が過ぎています）" } }, 403);
       const m = String(b.model || "");
       if (!/^[a-z0-9.-]+$/.test(m) || !/flash/.test(m)) return J({ error: { message: "model" } }, 400);
       const body = JSON.stringify(b.body || {});
