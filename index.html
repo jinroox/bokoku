@@ -2273,6 +2273,14 @@ function vvPop(n,anchor){const old=document.getElementById("vvpop");if(old)old.r
  p.innerHTML=`<b>${esc(n)}</b>`+(vvRow(n)||`<p style="margin:6px 0 0;font-size:13px;opacity:.85">この人の声はまだ届いていません。</p>`);
  const r=anchor.getBoundingClientRect();p.style.top=Math.min(innerHeight-120,r.bottom+6)+"px";p.style.left=Math.max(8,Math.min(r.left,innerWidth-276))+"px";document.body.appendChild(p)}
 document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset||t.dataset.vvol==null)return;vvSet(t.dataset.vvol,+t.value/100);const l=t.parentNode&&t.parentNode.querySelector(".vvl");if(l)l.textContent=t.value+"%"});
+/* 長押しで音量の窓（席・霊界の名前・音声の一覧）。短く押す動き（投票・役職の操作）は今のまま */
+let vvT=null,vvSx=0,vvSy=0;const vvSel='#onv [data-act="pick"], .reirow[data-vn], .vochip[data-vn]';
+function vvNameOf(el){if(el.dataset&&el.dataset.vn)return el.dataset.vn;const t=((el.querySelector&&el.querySelector(".nm"))||{}).textContent||"";const hit=((window._prs&&window._prs.vc)||[]).find(x=>nmShort(x.n)===t);return hit?hit.n:null}
+document.addEventListener("pointerdown",e=>{window._vvLP=0;clearTimeout(vvT);vvT=null;const el=e.target.closest&&e.target.closest(vvSel);if(!el)return;vvSx=e.clientX;vvSy=e.clientY;vvT=setTimeout(()=>{vvT=null;const n=vvNameOf(el);if(!n)return;window._vvLP=1;vvPop(n,el)},450)},true);
+document.addEventListener("pointermove",e=>{if(vvT&&Math.hypot(e.clientX-vvSx,e.clientY-vvSy)>8){clearTimeout(vvT);vvT=null}},true);
+document.addEventListener("pointerup",()=>{clearTimeout(vvT);vvT=null},true);
+document.addEventListener("pointercancel",()=>{clearTimeout(vvT);vvT=null},true);
+document.addEventListener("click",e=>{if(window._vvLP){window._vvLP=0;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#vvpop"))return;const t=e.target.closest&&e.target.closest(".reirow[data-vn],.vochip[data-vn]");const o=document.getElementById("vvpop");if(o)o.remove();if(t)vvPop(t.dataset.vn,t)});
 /* 声のグループ: 0=生きている人 1=死亡(村の議論も聞く) 2=死亡(村の議論は聞かない)。死亡者どうしは常に話せる */
 /* 死亡者が村に戻る可能性のある役(大霊媒師の蘇生・赤ずきんの生還・墓荒らしのゾンビ)が公開レギュにいる村は、ゲーム終了まで霊界で話せず聞けない(公開レギュで決まるので途中で変わらず、漏れない) */
@@ -2473,7 +2481,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202701022120";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202701022140";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
