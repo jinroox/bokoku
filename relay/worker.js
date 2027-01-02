@@ -148,6 +148,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN ls INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN act TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN grp INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN nm TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN kd TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN lk INTEGER").run(); } catch (e) {}
@@ -265,9 +266,9 @@ async function online(p, b, env, J) {
     const me = await db.prepare("SELECT name,card,COALESCE(crev,0) AS crev,COALESCE(ls,t) AS ls FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) return J({ error: { message: "30分間つながっていなかったため、村から外れました" } }, 404);
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
-    const ms = await db.prepare("SELECT name,rs,mu FROM mem WHERE code=? ORDER BY t").bind(code).all();
+    const ms = await db.prepare("SELECT name,rs,mu,grp FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ now: Date.now(), st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0 })) });
+    return J({ now: Date.now(), st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0, g: x.grp || 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
@@ -275,8 +276,9 @@ async function online(p, b, env, J) {
     const code = String(b.code || ""), pid = String(b.pid || ""), op = String(b.op || "");
     const rm = await db.prepare("SELECT st,t FROM orooms WHERE code=?").bind(code).first();
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
-    const me = await db.prepare("SELECT rs FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
+    const me = await db.prepare("SELECT rs,grp FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) return J({ error: { message: "この村に参加していません" } }, 403);
+    if (op === "grp") { const g = +b.g === 1 || +b.g === 2 ? +b.g : 0; await db.prepare("UPDATE mem SET grp=? WHERE code=? AND pid=?").bind(g, code, pid).run(); return J({ ok: true }); }
     if (op === "mute") { await db.prepare("UPDATE mem SET mu=? WHERE code=? AND pid=?").bind(b.m ? 1 : 0, code, pid).run(); return J({ ok: true }); }
     const RT = "https://rtc.live.cloudflare.com/v1/apps/" + env.RT_APP + "/sessions/", H = { Authorization: "Bearer " + env.RT_KEY, "Content-Type": "application/json" };
     if (op === "beat") {
@@ -298,6 +300,14 @@ async function online(p, b, env, J) {
     }
     const sid = String(b.sid || "");
     if (!sid || sid !== me.rs) return J({ error: { message: "通話の接続が切れました" } }, 409);
+    // 声のグループ: 生きている人は生きている人の声だけ。死亡者は死亡者の声と、(設定で聞く場合)生きている人の声を聞ける
+    if (op === "tracks" && b.body && Array.isArray(b.body.tracks)) {
+      for (const t of b.body.tracks) { if (!t || t.location !== "remote") continue;
+        const tg = await db.prepare("SELECT grp FROM mem WHERE code=? AND rs=?").bind(code, String(t.sessionId || "")).first();
+        const ok = tg && (me.grp || 0) === 0 ? (tg.grp || 0) === 0 : tg && ((tg.grp || 0) !== 0 || (me.grp || 0) === 1);
+        if (!ok) return J({ error: { message: "この人の声は聞けません" } }, 403);
+      }
+    }
     const body = JSON.stringify(b.body || {});
     if (body.length > 60000) return J({ error: { message: "bad" } }, 413);
     const path = op === "tracks" ? ["tracks/new", "POST"] : op === "reneg" ? ["renegotiate", "PUT"] : op === "close" ? ["tracks/close", "PUT"] : null;
