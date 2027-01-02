@@ -128,7 +128,7 @@ async function chargeCall(db, code, minutes) {
 const ONL_MAX = 13; // オンライン人狼の上限(ホスト含む)
 const GM_MAX = 40; // GMのいる村（各自で登録・事前登録）の上限。オンラインだけ13人
 const STOP1 = ["/o/new", "/o/pjoin", "/o/login", "/o/list", "/o/view", "/seal"];
-const KEEP2 = /^\/o\/(pme|pact|pleave|h\/|rt$|room\/)/;
+const KEEP2 = /^\/o\/(pme|pact|pimg|pleave|h\/|rt$|room\/)/;
 const STOP_MSG = ["", "無料枠の上限に近いため、いまは新しい村を建てたり、村に入ったりできません。進行中の村はそのまま続けられます。日本時間9時に再開します。", "無料枠の上限に近いため、いまは中継を止めています。日本時間9時に再開します。"];
 
 async function DB(env) {
@@ -149,6 +149,7 @@ async function DB(env) {
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN act TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN crev INTEGER").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN grp INTEGER").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE mem ADD COLUMN img TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN nm TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN kd TEXT").run(); } catch (e) {}
     try { await env.DB.prepare("ALTER TABLE orooms ADD COLUMN lk INTEGER").run(); } catch (e) {}
@@ -257,6 +258,16 @@ async function online(p, b, env, J) {
     await db.prepare("INSERT INTO mem(code,pid,name,pk,card,t,ls) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(code,pid) DO UPDATE SET name=excluded.name, pk=excluded.pk, ls=excluded.ls").bind(code, pid, name, pk, NOW, NOW).run();
     return J({ code });
   }
+  // 自分の画像(任意・小さなJPEG)。参加者の画面でミープルの代わりに出す。村が閉じると一緒に消える
+  if (p === "/o/pimg") {
+    const code = String(b.code || ""), pid = String(b.pid || ""), img = b.img ? String(b.img) : null;
+    if (img && (img.length > 12000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img))) return J({ error: { message: "画像は小さな正方形のJPEGにしてください" } }, 413);
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
+    const rm = await db.prepare("SELECT st,t FROM orooms WHERE code=?").bind(code).first();
+    if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
+    await db.prepare("UPDATE mem SET img=? WHERE code=? AND pid=?").bind(img, code, pid).run();
+    return J({ ok: true });
+  }
   if (p === "/o/pme" || p === "/o/pleave" || p === "/o/pact") {
     const code = String(b.code || ""), pid = String(b.pid || "");
     const rm = await db.prepare("SELECT st,pub,rev,t,COALESCE(kd,'o') AS kd,cap,rn FROM orooms WHERE code=?").bind(code).first();
@@ -266,9 +277,9 @@ async function online(p, b, env, J) {
     const me = await db.prepare("SELECT name,card,COALESCE(crev,0) AS crev,COALESCE(ls,t) AS ls FROM mem WHERE code=? AND pid=?").bind(code, pid).first();
     if (!me) return J({ error: { message: "30分間つながっていなかったため、村から外れました" } }, 404);
     if (me.ls < NOW - 60e3) await db.prepare("UPDATE mem SET ls=? WHERE code=? AND pid=?").bind(NOW, code, pid).run();
-    const ms = await db.prepare("SELECT name,rs,mu,grp FROM mem WHERE code=? ORDER BY t").bind(code).all();
+    const ms = await db.prepare("SELECT name,rs,mu,grp,img FROM mem WHERE code=? ORDER BY t").bind(code).all();
     const L = ms.results || [];
-    return J({ now: Date.now(), st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0, g: x.grp || 0 })) });
+    return J({ now: Date.now(), st: rm.st, rev: rm.rev, pub: rm.pub, kd: rm.kd, cap: rm.cap || null, rn: rm.rn || null, me: me ? { name: me.name, crev: me.crev, card: +b.crev === me.crev ? undefined : me.card } : null, names: L.map(x => x.name), ims: L.filter(x => x.img).map(x => ({ n: x.name, i: x.img })), vc: L.filter(x => x.rs).map(x => ({ n: x.name, s: x.rs, m: x.mu ? 1 : 0, g: x.grp || 0 })) });
   }
   // ---- 音声通話(Cloudflare Realtime)の取り次ぎ ----
   if (p === "/o/rt") {
@@ -320,7 +331,7 @@ async function online(p, b, env, J) {
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
     if (rm.hsh !== await sha2("host:" + String(b.hs || ""))) return J({ error: { message: "この村を操作する権限がありません" } }, 403);
     const touch = db.prepare("UPDATE orooms SET t=? WHERE code=? AND t<?").bind(NOW, code, NOW - 60e3);
-    if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk,act FROM mem WHERE code=? ORDER BY t").bind(code).all(); return J({ st: rm.st, mem: ms.results || [] }); }
+    if (p === "/o/h/state") { await touch.run(); await db.prepare("DELETE FROM mem WHERE code=? AND COALESCE(ls,t)<?").bind(code, OLD).run(); const ms = await db.prepare("SELECT pid,name,pk,act,img FROM mem WHERE code=? ORDER BY t").bind(code).all(); const MS = ms.results || []; return J({ st: rm.st, mem: MS.map(x => ({ pid: x.pid, name: x.name, pk: x.pk, act: x.act })), ims: MS.filter(x => x.img).map(x => ({ n: x.name, i: x.img })) }); }
     if (p === "/o/h/cards") { const st = []; for (const [pid, c] of Object.entries(b.cards || {})) { const v = c ? JSON.stringify(c) : null; if (v && v.length > 900000) continue; st.push(db.prepare("UPDATE mem SET card=?, crev=COALESCE(crev,0)+1 WHERE code=? AND pid=?").bind(v, code, pid)); } if (st.length) await db.batch(st); await touch.run(); return J({ ok: true }); }
     if (p === "/o/h/st") { const st = String(b.st || ""); if (!["open", "closed", "locked"].includes(st)) return J({ error: { message: "bad" } }, 400); await db.prepare("UPDATE orooms SET st=?, rev=rev+1, t=? WHERE code=?").bind(st, Date.now(), code).run(); return J({ ok: true }); }
     if (p === "/o/h/reg") {
