@@ -2259,7 +2259,7 @@ const REVIVE=["大霊媒師","赤ずきん","墓荒らし"];
 
 /* 霊界の一行: ミープル(reiPawn)と名前。人数が少ないほど大きくする(死亡者は最大10人) */
 function reiPawn(k,nm,w,h){return `<span class="reipawn" style="width:${w}px;height:${h}px">${imIco(nm,humN(k),w)}</span>`}
-function vhideHtml(dn,restricted){const n=(dn||[]).length,nr=Math.ceil(n/2),sz=nr<=1?[64,106,22]:nr<=2?[60,100,20]:nr<=3?[56,93,19]:nr<=4?[56,93,18]:[56,93,15];
+function vhideHtml(dn,restricted){const n=(dn||[]).length,nr=Math.ceil(n/2),sz=nr<=1?[56,93,22]:nr<=2?[56,93,20]:nr<=3?[56,93,19]:nr<=4?[56,93,18]:[56,93,15];
  const rows=(dn||[]).map(([k,nm])=>`<div class="reirow" data-vn="${esc(nm)}">${reiPawn(k,nm,sz[0],sz[1])}<span class="reinm" style="font-size:${sz[2]}px">${esc(nm)}</span></div>`).join("");
  return `<div class="reisec"><p class="reit">霊界</p><p class="reip">あなたは死亡しました。${restricted?"この村では、ゲームの画面と声は見られません。":"村の画面と行き来できます。"}</p><div class="reilist">${rows||'<p class="reip">まだ死亡者がいません。</p>'}</div></div>`}
 function voMyG(){const gs=window._pcv&&window._pcv.gs;if(gs===3)return 3;if(gs!==1)return 0;return voHear()?1:2}
