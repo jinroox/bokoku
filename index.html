@@ -2280,7 +2280,7 @@ const REVIVE=["大霊媒師","赤ずきん","墓荒らし"];
 /* 戻る可能性のある村で死亡した人の画面。役職や進行の表示は見せない(ゲーム終了まで) */
 
 /* 霊界の一行: ミープル(reiPawn)と名前。人数が少ないほど大きくする(死亡者は最大10人) */
-function reiPawn(k,nm,w,h){return `<span class="reipawn" style="width:${w}px;height:${h}px">${imIco(nm,humN(k),w)}</span>`}
+function reiPawn(k,nm,w,h){if(imOf(nm))return `<span class="reipawn" style="width:${w}px;height:${w}px;display:block;flex:none">${imIco(nm,humN(k),w)}</span>`;return `<span class="reipawn" style="width:${w}px;height:${h}px">${humN(k)}</span>`}
 /* 役職のいる村で死亡者に送る盤面: 席・名前・生死だけ（役職・CO・進行・投票は出さない） */
 function reiBoard(){const P=PS();const items=P.map((p,j)=>({i:j,act:"gmnop",name:nmShort(p.name),ico:humN(j+1),mode:"ico",cls:p.alive?"":"dead "}));return `<div class="onlday"><section class="dsec tl ppq">${seatLayout(items,"",0,0,0)}</section></div>`}
 function vhideHtml(dn,restricted,compact){const n=(dn||[]).length,nr=Math.ceil(n/2),sz=compact?[40,66,15]:nr<=1?[56,93,22]:nr<=2?[56,93,20]:nr<=3?[56,93,19]:nr<=4?[56,93,18]:[56,93,15];
@@ -2473,7 +2473,7 @@ function vwInit(){{const om=/^#o=(.+)$/.exec(location.hash||"");if(om){try{windo
  const nm=/^#now(?:=([\w.-]+\/[\w.-]+))?$/.exec(location.hash||"");if(nm){window._now=1;window._nowRepo=nm[1]||"";window._ttl=0;window._vw={st:"ok",mode:"list",tab:"menu"};setTimeout(()=>{try{vwNet()}catch(e){}},0);return}
  }const m=/^#rg-([zp])([0-9a-z]+)$/i.exec(location.hash||"");if(!m){window._vw=null;return}window._vw={st:"load",tab:"menu"};pbUnzip(m[1].toLowerCase(),m[2].toLowerCase()).then(t=>{const d=JSON.parse(t);if(!d||typeof d.sel!=="object")throw 0;Object.keys(d.sel).forEach(k=>{if(!R[k]||!(d.sel[k]>0))delete d.sel[k]});window._vw={st:"ok",d,tab:"menu"};vwRemember(d);render()}).catch(()=>{window._vw={st:"err",tab:"menu"};render()})}
 window.addEventListener("pagehide",()=>{try{audStop()}catch(e){}});window.addEventListener("pageshow",e=>{if(e.persisted){try{_mk="";render()}catch(x){}}});
-const APPV="202701022100";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
+const APPV="202701022013";if(/\.github\.io$/.test(location.hostname))setTimeout(()=>{try{fetch("https://api.github.com/repos/"+ghRepoDef()+"/contents/data/appv.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===APPV)return;const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.toString())}).catch(()=>{})}catch(e){}},0);
 vwInit();window.addEventListener("hashchange",()=>{vwInit();render()});
 const CFGD={dsP:30,dsA:1,ds1:1,dsL:0,cntShare:1,hl:0,hlAsk:1,folAsk:1,lw:1,lwT:40,voteS:1,vote:"all",voteT:10,tieX:1,tieP:1,tieT:30,sp:"p",appGm:"ask",ann:1,musD:1,musN:1,se_vote:0,musDfo:217,musDfe:217,se_lwend:1,se_tst:1,se_morn:1,se_night:1,se_mornb:1,naitsu:1,demo:1,pawn:"brass"};
 const voteTv=()=>S.ov&&S.ov.voteT!=null?+S.ov.voteT:+cfg("voteT")||0;
