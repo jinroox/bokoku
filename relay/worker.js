@@ -261,7 +261,8 @@ async function online(p, b, env, J) {
   // 自分の画像(任意・小さなJPEG)。参加者の画面でミープルの代わりに出す。村が閉じると一緒に消える
   if (p === "/o/pimg") {
     const code = String(b.code || ""), pid = String(b.pid || ""), img = b.img ? String(b.img) : null;
-    if (img && (img.length > 12000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img))) return J({ error: { message: "画像は小さな正方形のJPEGにしてください" } }, 413);
+    // 持ち主が用意した画像の番号(k:xxx)か、小さな正方形のJPEG
+    if (img && !/^k:[a-z0-9]{1,12}$/.test(img) && (img.length > 12000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img))) return J({ error: { message: "画像は小さな正方形のJPEGにしてください" } }, 413);
     if (!/^[A-Za-z0-9_-]{6,40}$/.test(code) || !/^[A-Za-z0-9_-]{10,40}$/.test(pid)) return J({ error: { message: "bad" } }, 400);
     const rm = await db.prepare("SELECT st,t FROM orooms WHERE code=?").bind(code).first();
     if (!rm || rm.st === "closed" || rm.t < OLD) return J({ error: { message: END } }, 404);
